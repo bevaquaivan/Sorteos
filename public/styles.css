@@ -101,7 +101,7 @@ body[data-theme="navidad"] .ambient-bg {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 90;
+  z-index: 75;
   pointer-events: none;
 }
 
@@ -261,7 +261,7 @@ body.live-mode .shortcut-hint {
 }
 
 body.live-mode .app-layout {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 1280px;
   min-height: 100vh;
   align-items: center;
@@ -279,6 +279,11 @@ body.live-mode .stage {
 /* --------------------------------------------------------------------------
    Sidebar de Participantes
    -------------------------------------------------------------------------- */
+.panel-sidebar {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .card-panel {
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
@@ -651,6 +656,8 @@ body.live-mode .stage {
   gap: 24px;
   padding: 18px 10px 10px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .stage-live-logo {
@@ -749,11 +756,14 @@ body.live-mode .stage {
    -------------------------------------------------------------------------- */
 .reel-wrapper {
   width: 100%;
+  min-width: 0;
   max-width: 1040px;
 }
 
 .reel-frame {
   position: relative;
+  width: 100%;
+  max-width: 100%;
   border-radius: var(--radius-lg);
   padding: 3px;
   background: var(--grad-brand);
@@ -1080,8 +1090,8 @@ body.live-mode .stage {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(8, 9, 14, 0.82);
-  backdrop-filter: blur(12px);
+  background: rgba(8, 9, 14, 0.68);
+  backdrop-filter: blur(8px);
   animation: fadeIn 0.22s ease;
 }
 
@@ -1314,7 +1324,7 @@ body.live-mode .stage {
    -------------------------------------------------------------------------- */
 @media (max-width: 1040px) {
   .app-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     padding: 18px 16px 36px;
   }
