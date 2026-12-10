@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uciron TCG — Sorteos Live</title>
+  <meta name="description" content="Herramienta oficial de sorteos en vivo de Uciron TCG." />
+  <link rel="icon" type="image/png" href="assets/logos/cirulo-logo-02-negativo.png" />
+
+  <!-- Tipografías de marca Uciron TCG (Abril Fatface alternativa oficial a Albertus Nova, Trocchi y Alatsi) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alatsi&family=Trocchi&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="concursos">
+  <!-- Fondo ambiental y canvas de confeti -->
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Barra superior -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <img
+        src="assets/logos/logo-02-negativo.png"
+        alt="Uciron TCG"
+        class="brand-logo-header"
+      />
+      <span class="brand-pill">SORTEOS LIVE</span>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="control-group" role="group" aria-label="Tema visual de marca">
+        <button type="button" class="chip-btn active" data-theme-btn="concursos" title="Paleta oficial Concursos / Sorteos">
+          Concursos
+        </button>
+        <button type="button" class="chip-btn" data-theme-btn="principal" title="Paleta oficial 01 Principal">
+          Principal
+        </button>
+        <button type="button" class="chip-btn" data-theme-btn="navidad" title="Paleta especial Pokéjuntada 6ta Ed.">
+          Navidad
+        </button>
+      </div>
+
+      <div class="control-group" role="group" aria-label="Duración de animación">
+        <button type="button" class="chip-btn" data-duration-btn="3000" title="Tirada rápida (3 segundos)">3s</button>
+        <button type="button" class="chip-btn active" data-duration-btn="5000" title="Tirada normal (5 segundos)">5s</button>
+        <button type="button" class="chip-btn" data-duration-btn="7000" title="Tirada épica (7 segundos)">7s</button>
+      </div>
+
+      <button type="button" id="soundToggleBtn" class="icon-btn" title="Activar o silenciar sonido" aria-pressed="true">
+        <span id="soundIcon">🔊</span>
+        <span class="btn-label">Sonido</span>
+      </button>
+
+      <button type="button" id="liveModeBtn" class="icon-btn icon-btn-accent" title="Ocultar panel para transmitir en Live (tecla L)">
+        <span>📺</span>
+        <span class="btn-label">Modo Live</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Botón flotante para salir de Modo Live -->
+  <button type="button" id="exitLiveBtn" class="exit-live-btn" hidden>
+    ✕ Salir de Modo Live
+  </button>
+
+  <!-- Contenido principal -->
+  <div class="app-layout">
+    <!-- Panel izquierdo: Carga y gestión de participantes -->
+    <aside class="panel-sidebar" aria-label="Gestión de participantes">
+      <div class="card-panel">
+        <div class="field-group">
+          <label for="prizeTitleInput" class="field-label">Título del sorteo / Premio (opcional)</label>
+          <input
+            type="text"
+            id="prizeTitleInput"
+            class="text-input"
+            placeholder="Ej: Sorteo Booster Pack — Pokéjuntada"
+            maxlength="80"
+          />
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="paste" role="tab" aria-selected="true">
+            Pegar lista
+          </button>
+          <button type="button" class="tab-btn" data-tab="active" role="tab" aria-selected="false">
+            Activos <span id="tabActiveCount" class="tab-badge">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="history" role="tab" aria-selected="false">
+            Ganadores <span id="tabHistoryCount" class="tab-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Pegar listado completo -->
+        <section id="tab-paste" class="tab-pane active" role="tabpanel">
+          <p class="helper-text">
+            Pegá todo tu listado de una (desde WhatsApp, Excel, Sheets o Notas). Acepta
+            <code>1 - Nombre</code>, <code>#12 Nombre</code>, columnas con tabulación o solo nombres.
+          </p>
+
+          <textarea
+            id="bulkInput"
+            class="bulk-textarea"
+            rows="10"
+            spellcheck="false"
+            placeholder="1 - Juan Pérez&#10;2 - Sofía Morales&#10;3 - Lucas Gómez&#10;4 - Valentina Díaz&#10;..."
+          ></textarea>
+
+          <div class="parse-status">
+            <span id="parsePreviewText">0 líneas detectadas</span>
+            <button type="button" id="loadSampleBtn" class="link-btn">Cargar ejemplo</button>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="replaceListBtn" class="btn btn-primary">
+              Cargar lista
+            </button>
+            <button type="button" id="appendListBtn" class="btn btn-secondary">
+              Sumar a actuales
+            </button>
+          </div>
+        </section>
+
+        <!-- Tab 2: Lista de participantes activos -->
+        <section id="tab-active" class="tab-pane" role="tabpanel">
+          <form id="singleAddForm" class="single-add-form">
+            <input
+              type="text"
+              id="singleNumInput"
+              class="text-input input-num"
+              placeholder="#Nro"
+              maxlength="10"
+            />
+            <input
+              type="text"
+              id="singleNameInput"
+              class="text-input input-name"
+              placeholder="Nombre del participante"
+              maxlength="60"
+            />
+            <button type="submit" class="btn btn-primary btn-compact" title="Agregar participante">+</button>
+          </form>
+
+          <div class="list-toolbar">
+            <input
+              type="search"
+              id="searchActiveInput"
+              class="text-input input-search"
+              placeholder="Buscar por número o nombre..."
+            />
+            <button type="button" id="clearAllBtn" class="link-btn link-danger">Vaciar</button>
+          </div>
+
+          <ul id="activeListEl" class="participant-list"></ul>
+        </section>
+
+        <!-- Tab 3: Historial y eliminados -->
+        <section id="tab-history" class="tab-pane" role="tabpanel">
+          <div class="list-toolbar">
+            <span class="helper-text" style="margin:0;">Ganadores recientes y eliminados</span>
+            <button type="button" id="restoreAllBtn" class="link-btn">Restaurar eliminados</button>
+          </div>
+
+          <ul id="historyListEl" class="history-list"></ul>
+
+          <div class="history-footer">
+            <button type="button" id="clearHistoryBtn" class="link-btn link-danger">Limpiar historial</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Escenario principal para el Live -->
+    <main class="stage" aria-label="Escenario del sorteo">
+      <div class="stage-live-logo">
+        <img
+          src="assets/logos/logo-02-negativo.png"
+          alt="Uciron TCG"
+          class="brand-logo-stage"
+        />
+      </div>
+
+      <div class="stage-header">
+        <div class="stage-badge-row">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="stage-kicker">SORTEO EN VIVO</span>
+        </div>
+        <h1 id="stageTitle" class="stage-title">GRAN SORTEO UCIRON TCG</h1>
+      </div>
+
+      <!-- Métricas rápidas -->
+      <div class="stats-strip">
+        <div class="stat-pill">
+          <span class="stat-value" id="statActive">0</span>
+          <span class="stat-label">En juego</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-value" id="statEliminated">0</span>
+          <span class="stat-label">Eliminados</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-value" id="statDraws">0</span>
+          <span class="stat-label">Tiradas</span>
+        </div>
+      </div>
+
+      <!-- Ruleta / Carrusel Horizontal de Alta Visibilidad -->
+      <section class="reel-wrapper" aria-label="Ruleta de participantes">
+        <div class="reel-frame">
+          <!-- Indicador central superior e inferior -->
+          <div class="reel-pointer reel-pointer-top" aria-hidden="true"></div>
+          <div class="reel-center-line" aria-hidden="true"></div>
+          <div class="reel-pointer reel-pointer-bottom" aria-hidden="true"></div>
+
+          <!-- Ventana del carrusel -->
+          <div class="reel-viewport" id="reelViewport">
+            <div class="reel-track" id="reelTrack">
+              <!-- Tarjetas generadas dinámicamente por JS -->
+            </div>
+          </div>
+
+          <!-- Estado vacío cuando no hay participantes -->
+          <div class="reel-empty" id="reelEmpty">
+            <img
+              src="assets/logos/cirulo-logo-02-negativo.png"
+              alt=""
+              class="empty-crest"
+              aria-hidden="true"
+            />
+            <p class="empty-title">Cargá tu listado para arrancar</p>
+            <p class="empty-sub">Pegá los números y nombres en el panel de la izquierda y presioná <strong>Cargar lista</strong>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Botón principal de sorteo -->
+      <div class="stage-cta">
+        <button type="button" id="spinBtn" class="btn-spin" disabled>
+          <span class="btn-spin-shine" aria-hidden="true"></span>
+          <span id="spinBtnText">¡SORTEAR AHORA!</span>
+        </button>
+        <p class="shortcut-hint" id="shortcutHint">
+          Tip: presioná <kbd>Espacio</kbd> para sortear o <kbd>L</kbd> para Modo Live
+        </p>
+      </div>
+
+      <!-- Pie de marca -->
+      <footer class="stage-footer">
+        <img
+          src="assets/logos/logo-04-mono-blanco.png"
+          alt="Uciron TCG"
+          class="brand-logo-footer"
+        />
+        <span class="footer-sep">•</span>
+        <span class="footer-web">www.UCIRONTCG.ar</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Cartel / Modal de Ganador -->
+  <div
+    id="winnerModal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="winnerHeading"
+    hidden
+  >
+    <div class="winner-card">
+      <button type="button" id="modalCloseX" class="modal-close-x" aria-label="Cancelar y cerrar">
+        ✕
+      </button>
+
+      <div class="winner-crest-wrap">
+        <img
+          src="assets/logos/cirulo-logo-02-negativo.png"
+          alt="Uciron TCG"
+          class="winner-crest"
+        />
+      </div>
+
+      <p id="winnerPrizeLabel" class="winner-prize-label">SORTEO EN VIVO · UCIRON TCG</p>
+      <h2 id="winnerHeading" class="winner-kicker">¡TENEMOS GANADOR!</h2>
+
+      <div class="winner-spotlight">
+        <span class="winner-prefix">GANADOR:</span>
+        <div class="winner-identity">
+          <span id="winnerNumberBadge" class="winner-number-badge">#14</span>
+          <span id="winnerNameText" class="winner-name-text">Nombre del Ganador</span>
+        </div>
+      </div>
+
+      <p id="winnerRemainingNote" class="winner-remaining-note">
+        Quedan 15 participantes activos en juego
+      </p>
+
+      <div class="winner-actions">
+        <button type="button" id="eliminateAndSpinBtn" class="btn-winner btn-winner-eliminate">
+          <span class="btn-winner-title">Eliminar ganador y volver a tirar</span>
+          <span class="btn-winner-sub">Quita a este ganador del listado y gira de nuevo</span>
+        </button>
+
+        <button type="button" id="respinKeepBtn" class="btn-winner btn-winner-keep">
+          <span class="btn-winner-title">Volver a tirar</span>
+          <span class="btn-winner-sub">Mantiene al ganador en juego y gira de nuevo</span>
+        </button>
+
+        <button type="button" id="cancelWinnerBtn" class="btn-winner btn-winner-cancel">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de avisos suaves -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

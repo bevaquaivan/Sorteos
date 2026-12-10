@@ -1,0 +1,29 @@
+# Despliegue automático a Firebase Hosting desde GitHub Actions
+# 1. En Firebase Console -> Configuración del proyecto -> Cuentas de servicio -> Generar nueva clave privada (JSON)
+# 2. En tu repo de GitHub -> Settings -> Secrets and variables -> Actions:
+#    - Secret: FIREBASE_SERVICE_ACCOUNT (pegá el JSON completo)
+#    - Variable (o reemplazá abajo): FIREBASE_PROJECT_ID (el ID de tu proyecto en Firebase)
+# 3. Descomentá el bloque "push" abajo para que cada push a main publique automáticamente.
+
+name: Deploy a Firebase Hosting
+
+on:
+  workflow_dispatch:
+  # push:
+  #   branches:
+  #     - main
+
+jobs:
+  deploy_live:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Publicar en Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}

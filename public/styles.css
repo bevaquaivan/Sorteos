@@ -1,0 +1,1373 @@
+/* ==========================================================================
+   Uciron TCG — Sorteos Live
+   Estilos oficiales basados en Kit de Marca 2026 (kit_marca_uciron_2026.md)
+   ========================================================================== */
+
+:root {
+  --bg-base: #0f1015;
+  --bg-elevated: #171923;
+  --bg-panel: rgba(20, 22, 32, 0.88);
+  --bg-card: #1d2030;
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --text-main: #ffffff;
+  --text-muted: #b4b9cf;
+  --text-dim: #7b819b;
+
+  /* Tema por defecto: Concursos / Sorteos (#f6be45 -> #ff1db9) */
+  --accent-1: #f6be45;
+  --accent-2: #ff1db9;
+  --accent-glow: rgba(255, 29, 185, 0.36);
+  --accent-glow-alt: rgba(246, 190, 69, 0.34);
+  --accent-text-on-grad: #0f1015;
+  --grad-brand: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+
+  --font-display: 'Albertus Nova', 'Abril Fatface', Georgia, serif;
+  --font-subtitle: 'Trocchi', Georgia, serif;
+  --font-body: 'Alatsi', system-ui, -apple-system, sans-serif;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+/* Paleta oficial 01 Principal (#3e44fb -> #c63ff2) */
+body[data-theme="principal"] {
+  --accent-1: #3e44fb;
+  --accent-2: #c63ff2;
+  --accent-glow: rgba(198, 63, 242, 0.4);
+  --accent-glow-alt: rgba(62, 68, 251, 0.4);
+  --accent-text-on-grad: #ffffff;
+}
+
+/* Paleta especial Navidad / 6ta Edición (#3ebc6d + #e63946) */
+body[data-theme="navidad"] {
+  --accent-1: #3ebc6d;
+  --accent-2: #e63946;
+  --accent-glow: rgba(230, 57, 70, 0.36);
+  --accent-glow-alt: rgba(62, 188, 109, 0.34);
+  --accent-text-on-grad: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-base);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Fondo radial inspirado en "Destello" de Uciron */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 12%, var(--accent-glow-alt), transparent 44%),
+    radial-gradient(circle at 82% 84%, var(--accent-glow), transparent 46%),
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.03), transparent 62%),
+    var(--bg-base);
+  transition: background 0.45s ease;
+}
+
+body[data-theme="navidad"] .ambient-bg {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(130, 18, 30, 0.14) 0px,
+      rgba(130, 18, 30, 0.14) 18px,
+      transparent 18px,
+      transparent 44px
+    ),
+    radial-gradient(circle at 18% 12%, var(--accent-glow-alt), transparent 46%),
+    radial-gradient(circle at 82% 84%, var(--accent-glow), transparent 48%),
+    var(--bg-base);
+}
+
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 90;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Barra Superior
+   -------------------------------------------------------------------------- */
+.topbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 26px;
+  background: rgba(15, 16, 21, 0.78);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-logo-header {
+  height: 40px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.brand-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.control-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+.chip-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.chip-btn:hover {
+  color: #fff;
+}
+
+.chip-btn.active {
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.icon-btn-accent {
+  border-color: transparent;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+}
+
+.icon-btn-accent:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.exit-live-btn {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 40;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(15, 16, 21, 0.82);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  opacity: 0.45;
+  transition: opacity 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.exit-live-btn:hover {
+  opacity: 1;
+  color: #fff;
+  border-color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   Layout Principal
+   -------------------------------------------------------------------------- */
+.app-layout {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 24px 26px 32px;
+  min-height: calc(100vh - 70px);
+  align-items: start;
+}
+
+/* Modo Live: Oculta barra superior y sidebar para centrar escenario limpio */
+body.live-mode .topbar,
+body.live-mode .panel-sidebar,
+body.live-mode .shortcut-hint {
+  display: none;
+}
+
+body.live-mode .app-layout {
+  grid-template-columns: 1fr;
+  max-width: 1280px;
+  min-height: 100vh;
+  align-items: center;
+  padding: 28px 32px;
+}
+
+body.live-mode .stage-live-logo {
+  display: flex;
+}
+
+body.live-mode .stage {
+  padding: 32px 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar de Participantes
+   -------------------------------------------------------------------------- */
+.card-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-lg);
+}
+
+.field-group {
+  margin-bottom: 16px;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  letter-spacing: 0.03em;
+}
+
+.text-input {
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(10, 11, 16, 0.78);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.text-input:focus {
+  border-color: var(--accent-1);
+  box-shadow: 0 0 0 3px var(--accent-glow-alt);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 16px;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+  color: #fff;
+}
+
+.tab-btn.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  font-size: 0.72rem;
+}
+
+.tab-pane {
+  display: none;
+}
+
+.tab-pane.active {
+  display: block;
+}
+
+.helper-text {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.helper-text code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.78rem;
+}
+
+.bulk-textarea {
+  width: 100%;
+  min-height: 220px;
+  max-height: 360px;
+  resize: vertical;
+  padding: 12px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(10, 11, 16, 0.82);
+  color: #fff;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.bulk-textarea:focus {
+  border-color: var(--accent-1);
+}
+
+.parse-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent-1);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 2px 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link-btn:hover {
+  filter: brightness(1.18);
+}
+
+.link-danger {
+  color: #ff6b7a;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn {
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.2s ease, background 0.2s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  box-shadow: 0 8px 20px var(--accent-glow);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border: 1px solid var(--border-subtle);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.btn-compact {
+  padding: 0 15px;
+  font-size: 1.25rem;
+}
+
+/* Lista activa y de historial */
+.single-add-form {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.input-num {
+  width: 78px;
+  flex-shrink: 0;
+}
+
+.input-name {
+  flex: 1;
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.input-search {
+  padding: 8px 11px;
+  font-size: 0.85rem;
+}
+
+.participant-list,
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.participant-list::-webkit-scrollbar,
+.history-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.participant-list::-webkit-scrollbar-thumb,
+.history-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 99px;
+}
+
+.participant-item,
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.participant-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.num-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.name-text {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-remove-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.item-remove-btn:hover {
+  color: #ff6b7a;
+  background: rgba(255, 107, 122, 0.14);
+}
+
+.history-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+
+.status-eliminated {
+  background: rgba(255, 107, 122, 0.18);
+  color: #ff8c98;
+}
+
+.status-kept {
+  background: rgba(62, 188, 109, 0.18);
+  color: #6be298;
+}
+
+.history-footer {
+  margin-top: 10px;
+  text-align: right;
+}
+
+.list-empty-msg {
+  text-align: center;
+  padding: 24px 10px;
+  color: var(--text-dim);
+  font-size: 0.86rem;
+}
+
+/* --------------------------------------------------------------------------
+   Escenario Principal (Stage para Live)
+   -------------------------------------------------------------------------- */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 18px 10px 10px;
+  width: 100%;
+}
+
+.stage-live-logo {
+  display: none;
+  justify-content: center;
+}
+
+.brand-logo-stage {
+  height: 62px;
+  width: auto;
+  filter: drop-shadow(0 6px 22px var(--accent-glow));
+}
+
+.stage-header {
+  text-align: center;
+  max-width: 820px;
+}
+
+.stage-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 12px;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff2e55;
+  box-shadow: 0 0 12px #ff2e55;
+  animation: pulseDot 1.6s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.65; }
+}
+
+.stage-kicker {
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+}
+
+.stage-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.8vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 0 28px var(--accent-glow), 0 4px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* Métricas */
+.stats-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(20, 22, 32, 0.8);
+  border: 1px solid var(--border-subtle);
+}
+
+.stat-value {
+  font-size: 1.2rem;
+  background: var(--grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.stat-label {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Ruleta / Carrusel Horizontal de Alta Visibilidad
+   -------------------------------------------------------------------------- */
+.reel-wrapper {
+  width: 100%;
+  max-width: 1040px;
+}
+
+.reel-frame {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: 3px;
+  background: var(--grad-brand);
+  box-shadow:
+    0 0 45px var(--accent-glow),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.reel-viewport {
+  position: relative;
+  width: 100%;
+  height: 230px;
+  border-radius: calc(var(--radius-lg) - 3px);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05), transparent 68%),
+    #0b0c12;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+/* Degradados laterales para centrar la mirada en el ganador */
+.reel-viewport::before,
+.reel-viewport::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.reel-viewport::before {
+  left: 0;
+  background: linear-gradient(90deg, #0b0c12 0%, rgba(11, 12, 18, 0) 100%);
+}
+
+.reel-viewport::after {
+  right: 0;
+  background: linear-gradient(270deg, #0b0c12 0%, rgba(11, 12, 18, 0) 100%);
+}
+
+/* Puntero central */
+.reel-pointer {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px var(--accent-1));
+}
+
+.reel-pointer-top {
+  top: 2px;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-top: 22px solid var(--accent-1);
+}
+
+.reel-pointer-bottom {
+  bottom: 2px;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-bottom: 22px solid var(--accent-2);
+}
+
+.reel-center-line {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, var(--accent-1), rgba(255, 255, 255, 0.25), var(--accent-2));
+  z-index: 5;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Track de tarjetas */
+.reel-track {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  will-change: transform;
+  padding: 0 20px;
+}
+
+.reel-card {
+  position: relative;
+  flex: 0 0 216px;
+  height: 162px;
+  border-radius: 18px;
+  padding: 16px 14px;
+  background: linear-gradient(160deg, #1b1e2d 0%, #12141e 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  overflow: hidden;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.reel-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, var(--accent-glow-alt), transparent 65%);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.reel-card-crest {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 24px;
+  height: 24px;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.reel-card-num {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  line-height: 1;
+  background: var(--grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.reel-card-name {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  color: #ffffff;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.reel-card.is-center {
+  border-color: var(--accent-1);
+  box-shadow: 0 0 24px var(--accent-glow-alt);
+  transform: scale(1.03);
+}
+
+.reel-card.is-winner {
+  border: 2.5px solid #ffffff;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, #171925 100%);
+  box-shadow:
+    0 0 36px var(--accent-1),
+    0 0 60px var(--accent-2);
+  transform: scale(1.07);
+}
+
+/* Estado vacío sobre la ruleta */
+.reel-empty {
+  position: absolute;
+  inset: 3px;
+  z-index: 9;
+  border-radius: calc(var(--radius-lg) - 3px);
+  background: rgba(11, 12, 18, 0.94);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 8px;
+}
+
+.reel-empty[hidden] {
+  display: none;
+}
+
+.empty-crest {
+  width: 58px;
+  height: 58px;
+  opacity: 0.85;
+  margin-bottom: 4px;
+}
+
+.empty-title {
+  margin: 0;
+  font-family: var(--font-subtitle);
+  font-size: 1.2rem;
+  color: #fff;
+}
+
+.empty-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  max-width: 440px;
+}
+
+/* --------------------------------------------------------------------------
+   Botón Principal de Sorteo
+   -------------------------------------------------------------------------- */
+.stage-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-spin {
+  position: relative;
+  overflow: hidden;
+  border: none;
+  border-radius: 999px;
+  padding: 18px 54px;
+  min-width: 290px;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow:
+    0 12px 34px var(--accent-glow),
+    0 0 0 1px rgba(255, 255, 255, 0.25) inset;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-spin:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 46px var(--accent-glow), 0 0 28px var(--accent-glow-alt);
+  filter: brightness(1.06);
+}
+
+.btn-spin:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn-spin:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-spin-shine {
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.65s ease;
+  pointer-events: none;
+}
+
+.btn-spin:hover:not(:disabled) .btn-spin-shine {
+  left: 140%;
+}
+
+.shortcut-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.shortcut-hint kbd {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+}
+
+/* Pie de marca */
+.stage-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+  opacity: 0.78;
+}
+
+.brand-logo-footer {
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+}
+
+.footer-sep {
+  color: var(--text-dim);
+}
+
+.footer-web {
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Cartel / Modal de Ganador
+   -------------------------------------------------------------------------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 9, 14, 0.82);
+  backdrop-filter: blur(12px);
+  animation: fadeIn 0.22s ease;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.winner-card {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  border-radius: 28px;
+  padding: 34px 30px 28px;
+  background:
+    radial-gradient(circle at 50% 0%, var(--accent-glow-alt), transparent 55%),
+    radial-gradient(circle at 50% 100%, var(--accent-glow), transparent 55%),
+    #131520;
+  border: 2px solid var(--accent-1);
+  box-shadow:
+    0 0 60px var(--accent-glow),
+    0 32px 80px rgba(0, 0, 0, 0.78);
+  text-align: center;
+  animation: popIn 0.34s cubic-bezier(0.18, 0.9, 0.32, 1.22);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.86) translateY(18px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-close-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modal-close-x:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.winner-crest-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.winner-crest {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px var(--accent-glow));
+}
+
+.winner-prize-label {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.winner-kicker {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  background: var(--grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.winner-spotlight {
+  padding: 22px 20px;
+  border-radius: 20px;
+  background: rgba(9, 10, 15, 0.86);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 32px rgba(255, 255, 255, 0.04);
+  margin-bottom: 14px;
+}
+
+.winner-prefix {
+  display: block;
+  font-size: 0.88rem;
+  letter-spacing: 0.2em;
+  color: var(--accent-1);
+  margin-bottom: 10px;
+}
+
+.winner-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.winner-number-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  line-height: 1.1;
+  box-shadow: 0 6px 20px var(--accent-glow);
+}
+
+.winner-name-text {
+  font-family: var(--font-subtitle);
+  font-size: clamp(1.65rem, 4.2vw, 2.45rem);
+  color: #ffffff;
+  line-height: 1.18;
+  word-break: break-word;
+}
+
+.winner-remaining-note {
+  margin: 0 0 20px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.winner-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-winner {
+  width: 100%;
+  border-radius: 14px;
+  padding: 13px 18px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.14s ease, filter 0.18s ease, background 0.18s ease;
+}
+
+.btn-winner:active {
+  transform: scale(0.985);
+}
+
+.btn-winner-title {
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+
+.btn-winner-sub {
+  font-size: 0.76rem;
+  opacity: 0.82;
+}
+
+.btn-winner-eliminate {
+  border: none;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  box-shadow: 0 10px 26px var(--accent-glow);
+}
+
+.btn-winner-eliminate:hover {
+  filter: brightness(1.08);
+}
+
+.btn-winner-keep {
+  border: 1.5px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.btn-winner-keep:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.btn-winner-cancel {
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  padding: 11px 18px;
+  font-size: 0.94rem;
+}
+
+.btn-winner-cancel:hover {
+  color: #ffffff;
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: rgba(22, 24, 34, 0.96);
+  border: 1px solid var(--accent-1);
+  color: #fff;
+  font-size: 0.9rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  animation: fadeIn 0.2s ease;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive (Tablets, Celulares, Instagram Live 9:16)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1040px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 18px 16px 36px;
+  }
+
+  .stage {
+    order: -1;
+    padding-top: 4px;
+  }
+
+  .topbar {
+    padding: 12px 16px;
+  }
+
+  .btn-label {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .brand-logo-header {
+    height: 32px;
+  }
+
+  .brand-pill {
+    display: none;
+  }
+
+  .reel-viewport {
+    height: 196px;
+  }
+
+  .reel-card {
+    flex: 0 0 176px;
+    height: 138px;
+    padding: 12px 10px;
+  }
+
+  .reel-card-num {
+    font-size: 1.9rem;
+  }
+
+  .reel-card-name {
+    font-size: 1rem;
+  }
+
+  .btn-spin {
+    width: 100%;
+    min-width: 0;
+    padding: 16px 28px;
+    font-size: 1.3rem;
+  }
+
+  .winner-card {
+    padding: 26px 20px 22px;
+  }
+}
