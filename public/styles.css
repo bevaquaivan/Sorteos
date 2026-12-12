@@ -25,7 +25,6 @@
 
   --font-display: 'Albertus Nova', 'Marcellus', Georgia, serif;
   --font-body: 'Alatsi', system-ui, -apple-system, sans-serif;
-  --font-note: 'Permanent Marker', cursive;
 
   --radius-sm: 10px;
   --radius-md: 16px;
@@ -682,10 +681,10 @@ body.live-mode .stage {
 }
 
 .stage-kicker {
-  font-family: var(--font-note);
-  font-size: 0.88rem;
-  letter-spacing: 0.1em;
-  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
 }
 
 .stage-title {
@@ -1021,10 +1020,10 @@ body.live-mode .stage {
 
 .shortcut-hint {
   margin: 0;
-  font-family: var(--font-note);
-  font-size: 0.86rem;
-  letter-spacing: 0.03em;
-  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
 }
 
 .shortcut-hint kbd {
@@ -1164,9 +1163,9 @@ body.live-mode .stage {
 
 .winner-prefix {
   display: block;
-  font-family: var(--font-note);
-  font-size: 1.05rem;
-  letter-spacing: 0.12em;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  letter-spacing: 0.2em;
   color: var(--accent-2);
   margin-bottom: 10px;
 }
@@ -1204,9 +1203,8 @@ body.live-mode .stage {
 
 .winner-remaining-note {
   margin: 0 0 20px;
-  font-family: var(--font-note);
-  font-size: 0.92rem;
-  letter-spacing: 0.02em;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
   color: var(--text-muted);
 }
 
