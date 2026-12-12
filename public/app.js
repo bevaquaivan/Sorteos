@@ -270,8 +270,7 @@
 
     const paletteByTheme = {
       concursos: ['#f6be45', '#ff1db9', '#ffffff', '#c63ff2', '#ffe082'],
-      principal: ['#3e44fb', '#c63ff2', '#ffffff', '#6d7cff', '#ff5ce1'],
-      navidad: ['#3ebc6d', '#e63946', '#f6be45', '#ffffff', '#7df0a5'],
+      principal: ['#3e44fb', '#c63ff2', '#ff51ff', '#ffffff', '#7b80ff'],
     };
     const colors = paletteByTheme[state.theme] || paletteByTheme.concursos;
 
@@ -361,7 +360,7 @@
       if (Array.isArray(parsed.history)) state.history = parsed.history;
       if (typeof parsed.totalDraws === 'number') state.totalDraws = parsed.totalDraws;
       if (typeof parsed.prizeTitle === 'string') state.prizeTitle = parsed.prizeTitle;
-      if (['concursos', 'principal', 'navidad'].includes(parsed.theme)) state.theme = parsed.theme;
+      if (['concursos', 'principal'].includes(parsed.theme)) state.theme = parsed.theme;
       if ([3000, 5000, 7000].includes(parsed.durationMs)) state.durationMs = parsed.durationMs;
       if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
     } catch {

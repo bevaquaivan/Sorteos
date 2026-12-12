@@ -17,14 +17,15 @@
   /* Tema por defecto: Concursos / Sorteos (#f6be45 -> #ff1db9) */
   --accent-1: #f6be45;
   --accent-2: #ff1db9;
+  --accent-link: #f6be45;
   --accent-glow: rgba(255, 29, 185, 0.36);
   --accent-glow-alt: rgba(246, 190, 69, 0.34);
   --accent-text-on-grad: #0f1015;
   --grad-brand: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
 
-  --font-display: 'Albertus Nova', 'Abril Fatface', Georgia, serif;
-  --font-subtitle: 'Trocchi', Georgia, serif;
+  --font-display: 'Albertus Nova', 'Marcellus', Georgia, serif;
   --font-body: 'Alatsi', system-ui, -apple-system, sans-serif;
+  --font-note: 'Permanent Marker', cursive;
 
   --radius-sm: 10px;
   --radius-md: 16px;
@@ -32,22 +33,15 @@
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 
-/* Paleta oficial 01 Principal (#3e44fb -> #c63ff2) */
+/* Paleta oficial 01 Principal (#3e44fb -> #c63ff2 -> #ff51ff) */
 body[data-theme="principal"] {
   --accent-1: #3e44fb;
-  --accent-2: #c63ff2;
-  --accent-glow: rgba(198, 63, 242, 0.4);
-  --accent-glow-alt: rgba(62, 68, 251, 0.4);
+  --accent-2: #ff51ff;
+  --accent-link: #ff51ff;
+  --accent-glow: rgba(255, 81, 255, 0.42);
+  --accent-glow-alt: rgba(62, 68, 251, 0.44);
   --accent-text-on-grad: #ffffff;
-}
-
-/* Paleta especial Navidad / 6ta Edición (#3ebc6d + #e63946) */
-body[data-theme="navidad"] {
-  --accent-1: #3ebc6d;
-  --accent-2: #e63946;
-  --accent-glow: rgba(230, 57, 70, 0.36);
-  --accent-glow-alt: rgba(62, 188, 109, 0.34);
-  --accent-text-on-grad: #ffffff;
+  --grad-brand: linear-gradient(95deg, #3e44fb 0%, #c63ff2 44%, #ff51ff 88%);
 }
 
 *,
@@ -80,20 +74,6 @@ body {
     radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.03), transparent 62%),
     var(--bg-base);
   transition: background 0.45s ease;
-}
-
-body[data-theme="navidad"] .ambient-bg {
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(130, 18, 30, 0.14) 0px,
-      rgba(130, 18, 30, 0.14) 18px,
-      transparent 18px,
-      transparent 44px
-    ),
-    radial-gradient(circle at 18% 12%, var(--accent-glow-alt), transparent 46%),
-    radial-gradient(circle at 82% 84%, var(--accent-glow), transparent 48%),
-    var(--bg-base);
 }
 
 .confetti-canvas {
@@ -428,7 +408,7 @@ body.live-mode .stage {
 .link-btn {
   border: none;
   background: transparent;
-  color: var(--accent-1);
+  color: var(--accent-link);
   font-family: var(--font-body);
   font-size: 0.82rem;
   cursor: pointer;
@@ -702,9 +682,10 @@ body.live-mode .stage {
 }
 
 .stage-kicker {
-  font-size: 0.8rem;
-  letter-spacing: 0.16em;
-  color: var(--text-muted);
+  font-family: var(--font-note);
+  font-size: 0.88rem;
+  letter-spacing: 0.1em;
+  color: var(--text-main);
 }
 
 .stage-title {
@@ -713,7 +694,7 @@ body.live-mode .stage {
   font-size: clamp(2rem, 3.8vw, 3.4rem);
   font-weight: 400;
   line-height: 1.1;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #ffffff;
   text-shadow: 0 0 28px var(--accent-glow), 0 4px 18px rgba(0, 0, 0, 0.65);
@@ -920,8 +901,8 @@ body.live-mode .stage {
 }
 
 .reel-card.is-center {
-  border-color: var(--accent-1);
-  box-shadow: 0 0 24px var(--accent-glow-alt);
+  border-color: var(--accent-2);
+  box-shadow: 0 0 24px var(--accent-glow);
   transform: scale(1.03);
 }
 
@@ -963,8 +944,9 @@ body.live-mode .stage {
 
 .empty-title {
   margin: 0;
-  font-family: var(--font-subtitle);
-  font-size: 1.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.03em;
   color: #fff;
 }
 
@@ -1039,8 +1021,10 @@ body.live-mode .stage {
 
 .shortcut-hint {
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--text-dim);
+  font-family: var(--font-note);
+  font-size: 0.86rem;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
 }
 
 .shortcut-hint kbd {
@@ -1048,34 +1032,23 @@ body.live-mode .stage {
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  font-family: inherit;
+  color: #ffffff;
+  font-family: var(--font-body);
   font-size: 0.76rem;
 }
 
-/* Pie de marca */
+/* Pie web de marca */
 .stage-footer {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
   margin-top: 4px;
-  opacity: 0.78;
-}
-
-.brand-logo-footer {
-  height: 26px;
-  width: auto;
-  object-fit: contain;
-}
-
-.footer-sep {
-  color: var(--text-dim);
+  opacity: 0.84;
 }
 
 .footer-web {
-  font-size: 0.86rem;
-  letter-spacing: 0.08em;
+  font-size: 0.92rem;
+  letter-spacing: 0.1em;
   color: var(--text-muted);
 }
 
@@ -1191,9 +1164,10 @@ body.live-mode .stage {
 
 .winner-prefix {
   display: block;
-  font-size: 0.88rem;
-  letter-spacing: 0.2em;
-  color: var(--accent-1);
+  font-family: var(--font-note);
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  color: var(--accent-2);
   margin-bottom: 10px;
 }
 
@@ -1220,8 +1194,9 @@ body.live-mode .stage {
 }
 
 .winner-name-text {
-  font-family: var(--font-subtitle);
+  font-family: var(--font-display);
   font-size: clamp(1.65rem, 4.2vw, 2.45rem);
+  letter-spacing: 0.02em;
   color: #ffffff;
   line-height: 1.18;
   word-break: break-word;
@@ -1229,7 +1204,9 @@ body.live-mode .stage {
 
 .winner-remaining-note {
   margin: 0 0 20px;
-  font-size: 0.86rem;
+  font-family: var(--font-note);
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
 }
 

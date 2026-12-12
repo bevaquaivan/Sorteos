@@ -11,7 +11,7 @@ Mini web **100% front-end** (HTML + CSS + JS puro, sin dependencias ni pasos de 
   - **Volver a tirar:** mantiene al ganador actual en juego y vuelve a sortear.
   - **Cancelar:** cierra el cartel sin eliminar a nadie y sin volver a girar.
 - **Modo Live (tecla `L`):** oculta el panel de carga y deja el escenario limpio centrado con el logo oficial de Uciron TCG.
-- **3 paletas oficiales:** `Concursos` (dorado → rosa), `Principal` (azul → fucsia) y `Navidad` (verde + rojo 6ta Edición).
+- **2 paletas oficiales:** `Concursos` (dorado → rosa) y `Principal` (degradado oficial `01`: `#3e44fb` → `#c63ff2` → `#ff51ff`).
 - **Guardado automático local:** si refrescás la página sin querer, no perdés ni la lista ni el historial de ganadores.
 
 ## Probar en local
