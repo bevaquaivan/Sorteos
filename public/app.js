@@ -6,8 +6,8 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'uciron_sorteos_live_v2';
-  const LEGACY_STORAGE_KEY = 'uciron_sorteos_live_v1';
+  const STORAGE_KEY = 'uciron_sorteos_live_v3';
+  const LEGACY_STORAGE_KEYS = ['uciron_sorteos_live_v2', 'uciron_sorteos_live_v1'];
 
   // Estado principal
   const state = {
@@ -17,7 +17,7 @@
     history: [],        // [{ id, participantId, number, name, comment?, prize, status, at }]
     totalDraws: 0,
     prizeTitle: '',
-    theme: 'concursos',
+    theme: 'principal',
     durationMs: 5000,
     soundEnabled: true,
     isSpinning: false,
@@ -42,6 +42,8 @@
     replaceListBtn: document.getElementById('replaceListBtn'),
     appendListBtn: document.getElementById('appendListBtn'),
     // Modo Instagram
+    openIgGuideBtn: document.getElementById('openIgGuideBtn'),
+    igDropZone: document.getElementById('igDropZone'),
     igCsvInput: document.getElementById('igCsvInput'),
     igCsvBtn: document.getElementById('igCsvBtn'),
     igCsvFileBadge: document.getElementById('igCsvFileBadge'),
@@ -63,6 +65,7 @@
     activeListEl: document.getElementById('activeListEl'),
     historyListEl: document.getElementById('historyListEl'),
     restoreAllBtn: document.getElementById('restoreAllBtn'),
+    copyHistoryBtn: document.getElementById('copyHistoryBtn'),
     clearHistoryBtn: document.getElementById('clearHistoryBtn'),
     tabActiveCount: document.getElementById('tabActiveCount'),
     tabHistoryCount: document.getElementById('tabHistoryCount'),
@@ -78,7 +81,11 @@
     spinBtnText: document.getElementById('spinBtnText'),
     soundToggleBtn: document.getElementById('soundToggleBtn'),
     soundIcon: document.getElementById('soundIcon'),
+    fullscreenBtn: document.getElementById('fullscreenBtn'),
     liveModeBtn: document.getElementById('liveModeBtn'),
+    liveFloatingBar: document.getElementById('liveFloatingBar'),
+    liveSoundBtn: document.getElementById('liveSoundBtn'),
+    liveFullscreenBtn: document.getElementById('liveFullscreenBtn'),
     exitLiveBtn: document.getElementById('exitLiveBtn'),
     winnerModal: document.getElementById('winnerModal'),
     modalCloseX: document.getElementById('modalCloseX'),
@@ -92,6 +99,10 @@
     eliminateAndSpinBtn: document.getElementById('eliminateAndSpinBtn'),
     respinKeepBtn: document.getElementById('respinKeepBtn'),
     cancelWinnerBtn: document.getElementById('cancelWinnerBtn'),
+    eliminateOnlyBtn: document.getElementById('eliminateOnlyBtn'),
+    igGuideModal: document.getElementById('igGuideModal'),
+    closeIgGuideX: document.getElementById('closeIgGuideX'),
+    closeIgGuideBtn: document.getElementById('closeIgGuideBtn'),
     toast: document.getElementById('toast'),
     confettiCanvas: document.getElementById('confettiCanvas'),
   };
@@ -560,10 +571,10 @@
     canvas.height = window.innerHeight;
 
     const paletteByTheme = {
-      concursos: ['#f6be45', '#ff1db9', '#ffffff', '#c63ff2', '#ffe082'],
       principal: ['#3e44fb', '#c63ff2', '#ff51ff', '#ffffff', '#7b80ff'],
+      concursos: ['#f6be45', '#ff1db9', '#ffffff', '#c63ff2', '#ffe082'],
     };
-    const colors = paletteByTheme[state.theme] || paletteByTheme.concursos;
+    const colors = paletteByTheme[state.theme] || paletteByTheme.principal;
 
     const pieces = Array.from({ length: 135 }, () => {
       const fromLeft = Math.random() < 0.5;
@@ -645,8 +656,21 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      const currentRaw = localStorage.getItem(STORAGE_KEY);
+      let raw = currentRaw;
+      let isCurrentVersion = Boolean(currentRaw);
+
+      if (!raw) {
+        for (const legacyKey of LEGACY_STORAGE_KEYS) {
+          const found = localStorage.getItem(legacyKey);
+          if (found) {
+            raw = found;
+            break;
+          }
+        }
+      }
       if (!raw) return;
+
       const parsed = JSON.parse(raw);
       if (['manual', 'instagram'].includes(parsed.mode)) state.mode = parsed.mode;
       if (Array.isArray(parsed.participants)) state.participants = parsed.participants;
@@ -654,7 +678,10 @@
       if (Array.isArray(parsed.history)) state.history = parsed.history;
       if (typeof parsed.totalDraws === 'number') state.totalDraws = parsed.totalDraws;
       if (typeof parsed.prizeTitle === 'string') state.prizeTitle = parsed.prizeTitle;
-      if (['concursos', 'principal'].includes(parsed.theme)) state.theme = parsed.theme;
+      // Al migrar desde versiones anteriores (donde Concursos era default), estrenar Principal por defecto
+      if (isCurrentVersion && ['principal', 'concursos'].includes(parsed.theme)) {
+        state.theme = parsed.theme;
+      }
       if ([3000, 5000, 7000].includes(parsed.durationMs)) state.durationMs = parsed.durationMs;
       if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
       if (parsed.igFilters && typeof parsed.igFilters === 'object') {
@@ -730,6 +757,10 @@
   /* ------------------------------------------------------------------------
      Motor de Animación del Sorteo
      ------------------------------------------------------------------------ */
+  function getIdleStageKicker() {
+    return state.mode === 'instagram' ? 'SORTEO INSTAGRAM · COMENTARIOS' : 'SORTEO EN VIVO';
+  }
+
   function startSpin() {
     if (state.isSpinning) return;
     if (state.participants.length === 0) {
@@ -738,13 +769,18 @@
     }
 
     closeWinnerModal(false);
+    closeIgGuideModal();
     ensureAudioContext();
 
+    const pool = state.participants;
     state.isSpinning = true;
     els.spinBtn.disabled = true;
     els.spinBtnText.textContent = 'SORTEANDO...';
+    els.stageKicker.textContent =
+      pool.length === 1
+        ? 'SORTEANDO CON 1 PARTICIPACIÓN...'
+        : `SORTEANDO ENTRE ${pool.length} PARTICIPACIONES...`;
 
-    const pool = state.participants;
     const winnerIdx = cryptoRandomInt(pool.length);
     const winner = pool[winnerIdx];
     state.currentWinner = winner;
@@ -861,6 +897,7 @@
           state.isSpinning = false;
           els.spinBtn.disabled = state.participants.length === 0;
           els.spinBtnText.textContent = '¡SORTEAR AHORA!';
+          els.stageKicker.textContent = getIdleStageKicker();
           playWinnerFanfare();
           launchConfetti();
           openWinnerModal(winner);
@@ -929,11 +966,11 @@
     }
   }
 
-  function handleEliminateAndRespin() {
+  function eliminateCurrentWinner() {
     const winner = state.currentWinner;
     if (!winner) {
       closeWinnerModal();
-      return;
+      return null;
     }
 
     const nowStr = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
@@ -974,14 +1011,27 @@
 
     const label = isIg ? winner.name : `${formatNumberDisplay(winner.number)} ${winner.name}`;
     const extra = isIg && removedCount > 1 ? ` (${removedCount} comentarios)` : '';
+    return { label, extra };
+  }
+
+  function handleEliminateAndRespin() {
+    const res = eliminateCurrentWinner();
+    if (!res) return;
 
     if (state.participants.length > 0) {
-      showToast(`${label}${extra} eliminado. ¡Nueva tirada!`);
+      showToast(`${res.label}${res.extra} eliminado. ¡Nueva tirada!`);
       setTimeout(() => startSpin(), 120);
     } else {
       renderIdleReel();
-      showToast(`${label}${extra} eliminado. No quedan más participantes.`);
+      showToast(`${res.label}${res.extra} eliminado. No quedan más participantes.`);
     }
+  }
+
+  function handleEliminateOnly() {
+    const res = eliminateCurrentWinner();
+    if (!res) return;
+    renderIdleReel();
+    showToast(`${res.label}${res.extra} eliminado del listado.`);
   }
 
   function handleRespinKeep() {
@@ -995,6 +1045,14 @@
 
   function handleCancelWinnerModal() {
     closeWinnerModal();
+  }
+
+  function openIgGuideModal() {
+    if (els.igGuideModal) els.igGuideModal.hidden = false;
+  }
+
+  function closeIgGuideModal() {
+    if (els.igGuideModal) els.igGuideModal.hidden = true;
   }
 
   /* ------------------------------------------------------------------------
@@ -1020,8 +1078,9 @@
     });
 
     els.sourceTabBtn.textContent = state.mode === 'instagram' ? 'Comentarios' : 'Pegar lista';
-    els.stageKicker.textContent =
-      state.mode === 'instagram' ? 'SORTEO INSTAGRAM · COMENTARIOS' : 'SORTEO EN VIVO';
+    if (!state.isSpinning) {
+      els.stageKicker.textContent = getIdleStageKicker();
+    }
 
     const emptyTitle = els.reelEmpty.querySelector('.empty-title');
     const emptySub = els.reelEmpty.querySelector('.empty-sub');
@@ -1150,7 +1209,7 @@
   }
 
   function applyTheme(themeName) {
-    state.theme = themeName === 'principal' ? 'principal' : 'concursos';
+    state.theme = themeName === 'concursos' ? 'concursos' : 'principal';
     document.body.setAttribute('data-theme', state.theme);
     document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.themeBtn === state.theme);
@@ -1167,8 +1226,32 @@
   }
 
   function applySoundUI() {
-    els.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+    const icon = state.soundEnabled ? '🔊' : '🔇';
+    els.soundIcon.textContent = icon;
     els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+    if (els.liveSoundBtn) {
+      els.liveSoundBtn.textContent = icon;
+      els.liveSoundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+    }
+  }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    applySoundUI();
+    saveState();
+    if (state.soundEnabled) playTickSound(0.2);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {
+          showToast('Tu navegador bloqueó la pantalla completa automática.');
+        });
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
   }
 
   function applyIgFilterUI() {
@@ -1186,10 +1269,64 @@
       ? forceValue
       : !document.body.classList.contains('live-mode');
     document.body.classList.toggle('live-mode', enabled);
-    els.exitLiveBtn.hidden = !enabled;
+    if (els.liveFloatingBar) {
+      els.liveFloatingBar.hidden = !enabled;
+    }
     setTimeout(() => {
       if (!state.isSpinning) renderIdleReel();
     }, 60);
+  }
+
+  function handleCsvFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      els.igBulkInput.value = String(reader.result || '');
+      els.igCsvFileBadge.innerHTML = `
+        <span>📄 ${escapeHtml(file.name)}</span>
+        <button type="button" class="csv-clear-btn" title="Quitar archivo" aria-label="Quitar archivo">✕</button>
+      `;
+      els.igCsvFileBadge.hidden = false;
+      updateIgParsePreview();
+      showToast(`Archivo "${file.name}" leído correctamente.`);
+    };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  async function copyHistoryToClipboard() {
+    if (state.history.length === 0) {
+      showToast('Todavía no hay ganadores para copiar.');
+      return;
+    }
+    const ordered = [...state.history].reverse();
+    const lines = ['🏆 GANADORES — UCIRON TCG', ''];
+    ordered.forEach((h, idx) => {
+      const idText = h.username ? h.name : `${formatNumberDisplay(h.number)} ${h.name}`;
+      const prizeText = h.prize ? ` — ${h.prize}` : '';
+      lines.push(`${idx + 1}. ${idText}${prizeText} (${h.at})`);
+      if (h.comment) {
+        lines.push(`   "${h.comment}"`);
+      }
+    });
+    const text = lines.join('\n');
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const tmp = document.createElement('textarea');
+        tmp.value = text;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      showToast('¡Ganadores copiados! Pegalos en WhatsApp o IG Stories.');
+    } catch {
+      showToast('No se pudo copiar automáticamente al portapapeles.');
+    }
   }
 
   function updateParsePreview() {
@@ -1226,13 +1363,11 @@
       btn.addEventListener('click', () => applyDuration(Number(btn.dataset.durationBtn)));
     });
 
-    // Sonido
-    els.soundToggleBtn.addEventListener('click', () => {
-      state.soundEnabled = !state.soundEnabled;
-      applySoundUI();
-      saveState();
-      if (state.soundEnabled) playTickSound(0.2);
-    });
+    // Sonido y Pantalla completa
+    els.soundToggleBtn.addEventListener('click', toggleSound);
+    if (els.liveSoundBtn) els.liveSoundBtn.addEventListener('click', toggleSound);
+    if (els.fullscreenBtn) els.fullscreenBtn.addEventListener('click', toggleFullscreen);
+    if (els.liveFullscreenBtn) els.liveFullscreenBtn.addEventListener('click', toggleFullscreen);
 
     // Modo Live
     els.liveModeBtn.addEventListener('click', () => toggleLiveMode(true));
@@ -1305,23 +1440,64 @@
       showToast(`Se sumaron ${parsed.length} participantes (total: ${state.participants.length}).`);
     });
 
-    // --- Modo 2: Comentarios de Instagram (CSV / Pegado + Filtros) ---
+    // --- Modo 2: Comentarios de Instagram (CSV / Drag & Drop / Guía + Filtros) ---
+    if (els.openIgGuideBtn) {
+      els.openIgGuideBtn.addEventListener('click', openIgGuideModal);
+    }
+    if (els.closeIgGuideX) {
+      els.closeIgGuideX.addEventListener('click', closeIgGuideModal);
+    }
+    if (els.closeIgGuideBtn) {
+      els.closeIgGuideBtn.addEventListener('click', closeIgGuideModal);
+    }
+    if (els.igGuideModal) {
+      els.igGuideModal.addEventListener('click', (e) => {
+        if (e.target === els.igGuideModal) closeIgGuideModal();
+      });
+    }
+
     els.igCsvBtn.addEventListener('click', () => els.igCsvInput.click());
 
     els.igCsvInput.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        els.igBulkInput.value = String(reader.result || '');
-        els.igCsvFileBadge.innerHTML = `<span>📄 ${escapeHtml(file.name)}</span>`;
-        els.igCsvFileBadge.hidden = false;
-        updateIgParsePreview();
-        showToast(`Archivo "${file.name}" leído correctamente.`);
-      };
-      reader.readAsText(file, 'UTF-8');
+      handleCsvFile(file);
       els.igCsvInput.value = '';
     });
+
+    els.igCsvFileBadge.addEventListener('click', (e) => {
+      if (e.target.closest('.csv-clear-btn')) {
+        els.igBulkInput.value = '';
+        els.igCsvFileBadge.hidden = true;
+        els.igCsvFileBadge.innerHTML = '';
+        updateIgParsePreview();
+        showToast('Archivo quitado.');
+      }
+    });
+
+    if (els.igDropZone) {
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        els.igDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.igDropZone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evtName) => {
+        els.igDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.igDropZone.classList.remove('is-dragover');
+        });
+      });
+
+      els.igDropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) {
+          handleCsvFile(file);
+        }
+      });
+    }
 
     els.loadIgSampleBtn.addEventListener('click', () => {
       els.igCsvFileBadge.hidden = true;
@@ -1492,6 +1668,10 @@
       showToast(`Se restauraron ${count} participaciones al sorteo.`);
     });
 
+    if (els.copyHistoryBtn) {
+      els.copyHistoryBtn.addEventListener('click', copyHistoryToClipboard);
+    }
+
     els.clearHistoryBtn.addEventListener('click', () => {
       if (state.history.length === 0) return;
       state.history = [];
@@ -1509,6 +1689,9 @@
     els.respinKeepBtn.addEventListener('click', handleRespinKeep);
     els.cancelWinnerBtn.addEventListener('click', handleCancelWinnerModal);
     els.modalCloseX.addEventListener('click', handleCancelWinnerModal);
+    if (els.eliminateOnlyBtn) {
+      els.eliminateOnlyBtn.addEventListener('click', handleEliminateOnly);
+    }
 
     els.winnerModal.addEventListener('click', (e) => {
       if (e.target === els.winnerModal) {
@@ -1519,9 +1702,13 @@
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+      const guideOpen = els.igGuideModal && !els.igGuideModal.hidden;
+      const winnerOpen = !els.winnerModal.hidden;
 
       if (e.key === 'Escape') {
-        if (!els.winnerModal.hidden) {
+        if (guideOpen) {
+          closeIgGuideModal();
+        } else if (winnerOpen) {
           handleCancelWinnerModal();
         } else if (document.body.classList.contains('live-mode')) {
           toggleLiveMode(false);
@@ -1529,13 +1716,15 @@
         return;
       }
 
-      if (isTyping) return;
+      if (isTyping || guideOpen || winnerOpen) return;
 
-      if (e.code === 'Space' && els.winnerModal.hidden && !state.isSpinning && state.participants.length > 0) {
+      if (e.code === 'Space' && !state.isSpinning && state.participants.length > 0) {
         e.preventDefault();
         startSpin();
-      } else if ((e.key === 'l' || e.key === 'L') && els.winnerModal.hidden) {
+      } else if (e.key === 'l' || e.key === 'L') {
         toggleLiveMode();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
       }
     });
 

@@ -4,14 +4,18 @@ Mini web **100% front-end** (HTML + CSS + JS puro, sin dependencias ni pasos de 
 
 ## Funciones principales
 
-- **Pegado masivo inteligente:** pegá el listado completo desde WhatsApp, Google Sheets, Excel o Notas (`1 - Nombre`, `#12 Nombre`, columnas tabuladas o solo nombres).
+- **2 modos de sorteo:**
+  - **Listado manual:** pegado masivo inteligente desde WhatsApp, Google Sheets, Excel o Notas (`1 - Nombre`, `#12 Nombre`, columnas tabuladas o solo nombres).
+  - **Comentarios de Instagram:** subí o arrastrá un archivo `.CSV` (con guía paso a paso integrada `? ¿Cómo lo saco?`) o pegá comentarios directo desde Instagram Web. Incluye filtros de mínimo de `@etiquetas`, palabra clave, exclusión de cuentas, anti auto-etiquetas y opción de 1 sola chance por usuario.
 - **Animación de ruleta horizontal de alta legibilidad:** pensada para verse nítida en celulares durante un Live, con aleatoriedad criptográfica (`crypto.getRandomValues`), sonidos sintetizados (activables/silenciables) y confeti en colores de marca.
 - **Cartel de ganador con control total:**
-  - **Eliminar ganador y volver a tirar:** quita al ganador actual del listado activo y lanza una nueva tirada.
+  - **Eliminar ganador y volver a tirar:** quita al ganador actual del listado activo (y todas sus menciones/comentarios repetidos en modo IG) y lanza una nueva tirada.
   - **Volver a tirar:** mantiene al ganador actual en juego y vuelve a sortear.
   - **Cancelar:** cierra el cartel sin eliminar a nadie y sin volver a girar.
-- **Modo Live (tecla `L`):** oculta el panel de carga y deja el escenario limpio centrado con el logo oficial de Uciron TCG.
-- **2 paletas oficiales:** `Concursos` (dorado → rosa) y `Principal` (degradado oficial `01`: `#3e44fb` → `#c63ff2` → `#ff51ff`).
+  - **Eliminar ganador del listado sin volver a tirar:** ideal para frenar entre premios y cambiar el título antes de la próxima tirada.
+- **Modo Live (`L`) + Pantalla completa (`F`):** oculta el panel de carga, deja el escenario limpio con el logo oficial de Uciron TCG y muestra una mini barra flotante discreta (sonido, pantalla completa y salir).
+- **Copiar ganadores en 1 clic:** exporta el listado formateado para pegar en WhatsApp o Instagram Stories.
+- **2 paletas oficiales:** `Principal` por defecto (degradado oficial `01`: `#3e44fb` → `#c63ff2` → `#ff51ff`) y `Concursos` como secundaria (dorado → rosa).
 - **Guardado automático local:** si refrescás la página sin querer, no perdés ni la lista ni el historial de ganadores.
 
 ## Probar en local

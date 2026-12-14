@@ -16,7 +16,7 @@
   />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-theme="concursos">
+<body data-theme="principal">
   <!-- Fondo ambiental y canvas de confeti -->
   <div class="ambient-bg" aria-hidden="true"></div>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -34,11 +34,11 @@
 
     <div class="topbar-controls">
       <div class="control-group" role="group" aria-label="Tema visual de marca">
-        <button type="button" class="chip-btn active" data-theme-btn="concursos" title="Paleta oficial Concursos / Sorteos">
-          Concursos
-        </button>
-        <button type="button" class="chip-btn" data-theme-btn="principal" title="Paleta oficial 01 Principal">
+        <button type="button" class="chip-btn active" data-theme-btn="principal" title="Paleta oficial 01 Principal (por defecto)">
           Principal
+        </button>
+        <button type="button" class="chip-btn" data-theme-btn="concursos" title="Paleta oficial Concursos / Sorteos">
+          Concursos
         </button>
       </div>
 
@@ -53,6 +53,11 @@
         <span class="btn-label">Sonido</span>
       </button>
 
+      <button type="button" id="fullscreenBtn" class="icon-btn" title="Pantalla completa (tecla F)">
+        <span>⛶</span>
+        <span class="btn-label">Pantalla</span>
+      </button>
+
       <button type="button" id="liveModeBtn" class="icon-btn icon-btn-accent" title="Ocultar panel para transmitir en Live (tecla L)">
         <span>📺</span>
         <span class="btn-label">Modo Live</span>
@@ -60,10 +65,14 @@
     </div>
   </header>
 
-  <!-- Botón flotante para salir de Modo Live -->
-  <button type="button" id="exitLiveBtn" class="exit-live-btn" hidden>
-    ✕ Salir de Modo Live
-  </button>
+  <!-- Barra flotante discreta en Modo Live -->
+  <div id="liveFloatingBar" class="live-floating-bar" hidden>
+    <button type="button" id="liveSoundBtn" class="live-mini-btn" title="Activar o silenciar sonido">🔊</button>
+    <button type="button" id="liveFullscreenBtn" class="live-mini-btn" title="Pantalla completa (F)">⛶</button>
+    <button type="button" id="exitLiveBtn" class="exit-live-btn">
+      ✕ Salir de Modo Live
+    </button>
+  </div>
 
   <!-- Contenido principal -->
   <div class="app-layout">
@@ -138,27 +147,33 @@
 
         <!-- Tab 1B: Sorteo por Comentarios de Instagram -->
         <section id="tab-ig" class="tab-pane" role="tabpanel">
-          <p class="helper-text">
-            Subí un <strong>.CSV</strong> exportado de Instagram o pegá los comentarios copiados
-            (<code>@usuario: texto @amigo</code> o copiados directo de Instagram Web).
-          </p>
-
-          <div class="csv-upload-row">
-            <input type="file" id="igCsvInput" accept=".csv,.txt" hidden />
-            <button type="button" id="igCsvBtn" class="btn btn-secondary btn-csv">
-              📂 Subir CSV de comentarios
+          <div class="ig-intro-row">
+            <p class="helper-text" style="margin:0;">
+              Subí un <strong>.CSV</strong> (o arrastralo acá) o pegá comentarios copiados.
+            </p>
+            <button type="button" id="openIgGuideBtn" class="help-pill-btn" title="Ver paso a paso cómo exportar o copiar comentarios">
+              ? ¿Cómo lo saco?
             </button>
-            <button type="button" id="loadIgSampleBtn" class="link-btn">Ejemplo IG</button>
           </div>
-          <div id="igCsvFileBadge" class="csv-file-badge" hidden></div>
 
-          <textarea
-            id="igBulkInput"
-            class="bulk-textarea bulk-textarea-sm"
-            rows="6"
-            spellcheck="false"
-            placeholder="@sofia_poke: ¡Participo! @lucas_tcg @martu_ush&#10;@lucas_tcg: Quiero ese sobre @fran_tdf&#10;..."
-          ></textarea>
+          <div id="igDropZone" class="ig-drop-zone">
+            <div class="csv-upload-row">
+              <input type="file" id="igCsvInput" accept=".csv,.txt" hidden />
+              <button type="button" id="igCsvBtn" class="btn btn-secondary btn-csv">
+                📂 Subir o arrastrar CSV
+              </button>
+              <button type="button" id="loadIgSampleBtn" class="link-btn">Ejemplo IG</button>
+            </div>
+            <div id="igCsvFileBadge" class="csv-file-badge" hidden></div>
+
+            <textarea
+              id="igBulkInput"
+              class="bulk-textarea bulk-textarea-sm"
+              rows="6"
+              spellcheck="false"
+              placeholder="@sofia_poke: ¡Participo! @lucas_tcg @martu_ush&#10;@lucas_tcg: Quiero ese sobre @fran_tdf&#10;..."
+            ></textarea>
+          </div>
 
           <!-- Filtros de sorteo de Instagram -->
           <div class="ig-filters">
@@ -264,6 +279,7 @@
           <ul id="historyListEl" class="history-list"></ul>
 
           <div class="history-footer">
+            <button type="button" id="copyHistoryBtn" class="link-btn">📋 Copiar ganadores</button>
             <button type="button" id="clearHistoryBtn" class="link-btn link-danger">Limpiar historial</button>
           </div>
         </section>
@@ -406,7 +422,61 @@
         <button type="button" id="cancelWinnerBtn" class="btn-winner btn-winner-cancel">
           Cancelar
         </button>
+
+        <button type="button" id="eliminateOnlyBtn" class="link-btn eliminate-only-link">
+          Eliminar ganador del listado sin volver a tirar
+        </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Guía rápida: Cómo obtener comentarios de Instagram -->
+  <div
+    id="igGuideModal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="igGuideHeading"
+    hidden
+  >
+    <div class="guide-card">
+      <button type="button" id="closeIgGuideX" class="modal-close-x" aria-label="Cerrar guía">
+        ✕
+      </button>
+
+      <p class="winner-prize-label">GUÍA RÁPIDA · COMENTARIOS DE INSTAGRAM</p>
+      <h2 id="igGuideHeading" class="guide-title">¿Cómo traigo los comentarios?</h2>
+
+      <div class="guide-options">
+        <div class="guide-step-card">
+          <div class="guide-step-head">
+            <span class="guide-badge">RECOMENDADO (+50 comentarios)</span>
+            <h3>Opción 1: Exportar archivo .CSV en 1 clic</h3>
+          </div>
+          <ol class="guide-list">
+            <li>Abrí tu publicación de Instagram desde <strong>Google Chrome en PC</strong>.</li>
+            <li>Usá una extensión gratuita de Chrome Web Store como <strong>IG Comment Export</strong> o <strong>Export Comments for Instagram</strong>.</li>
+            <li>Tocá el ícono de la extensión sobre el post y elegí <strong>Exportar CSV</strong>.</li>
+            <li>Tocá <strong>📂 Subir o arrastrar CSV</strong> acá (o soltá el archivo directo sobre el recuadro). La web detecta automáticamente usuario y comentario.</li>
+          </ol>
+        </div>
+
+        <div class="guide-step-card">
+          <div class="guide-step-head">
+            <span class="guide-badge guide-badge-alt">SIN INSTALAR NADA (10–40 comentarios)</span>
+            <h3>Opción 2: Copiar y pegar directo de Instagram</h3>
+          </div>
+          <ol class="guide-list">
+            <li>Abrí el post en Instagram Web (PC) y tocá el botón <code>+</code> hasta ver todos los comentarios.</li>
+            <li>Seleccioná los comentarios con el mouse, copiá (<code>Ctrl + C</code>) y pegá (<code>Ctrl + V</code>) en el cuadro.</li>
+            <li><strong>La web limpia sola</strong> las palabras de Instagram (<em>"Responder"</em>, <em>"Me gusta"</em>, <em>"2 h"</em>) y aplica los filtros de <code>@etiquetas</code>, auto-etiquetas y duplicados.</li>
+          </ol>
+        </div>
+      </div>
+
+      <button type="button" id="closeIgGuideBtn" class="btn btn-primary guide-close-btn">
+        ¡Entendido!
+      </button>
     </div>
   </div>
 

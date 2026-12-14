@@ -14,14 +14,14 @@
   --text-muted: #b4b9cf;
   --text-dim: #7b819b;
 
-  /* Tema por defecto: Concursos / Sorteos (#f6be45 -> #ff1db9) */
-  --accent-1: #f6be45;
-  --accent-2: #ff1db9;
-  --accent-link: #f6be45;
-  --accent-glow: rgba(255, 29, 185, 0.36);
-  --accent-glow-alt: rgba(246, 190, 69, 0.34);
-  --accent-text-on-grad: #0f1015;
-  --grad-brand: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+  /* Tema por defecto: 01 Principal (#3e44fb -> #c63ff2 -> #ff51ff) */
+  --accent-1: #3e44fb;
+  --accent-2: #ff51ff;
+  --accent-link: #ff51ff;
+  --accent-glow: rgba(255, 81, 255, 0.42);
+  --accent-glow-alt: rgba(62, 68, 251, 0.44);
+  --accent-text-on-grad: #ffffff;
+  --grad-brand: linear-gradient(95deg, #3e44fb 0%, #c63ff2 44%, #ff51ff 88%);
 
   --font-display: 'Albertus Nova', 'Marcellus', Georgia, serif;
   --font-body: 'Alatsi', system-ui, -apple-system, sans-serif;
@@ -32,15 +32,15 @@
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 
-/* Paleta oficial 01 Principal (#3e44fb -> #c63ff2 -> #ff51ff) */
-body[data-theme="principal"] {
-  --accent-1: #3e44fb;
-  --accent-2: #ff51ff;
-  --accent-link: #ff51ff;
-  --accent-glow: rgba(255, 81, 255, 0.42);
-  --accent-glow-alt: rgba(62, 68, 251, 0.44);
-  --accent-text-on-grad: #ffffff;
-  --grad-brand: linear-gradient(95deg, #3e44fb 0%, #c63ff2 44%, #ff51ff 88%);
+/* Paleta secundaria: Concursos / Sorteos (#f6be45 -> #ff1db9) */
+body[data-theme="concursos"] {
+  --accent-1: #f6be45;
+  --accent-2: #ff1db9;
+  --accent-link: #f6be45;
+  --accent-glow: rgba(255, 29, 185, 0.36);
+  --accent-glow-alt: rgba(246, 190, 69, 0.34);
+  --accent-text-on-grad: #0f1015;
+  --grad-brand: linear-gradient(135deg, #f6be45 0%, #ff1db9 100%);
 }
 
 *,
@@ -192,26 +192,61 @@ body {
   box-shadow: 0 0 20px var(--accent-glow);
 }
 
-.exit-live-btn {
+.live-floating-bar {
   position: fixed;
   top: 16px;
   right: 18px;
   z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.48;
+  transition: opacity 0.2s ease;
+}
+
+.live-floating-bar[hidden] {
+  display: none;
+}
+
+.live-floating-bar:hover {
+  opacity: 1;
+}
+
+.live-mini-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: rgba(15, 16, 21, 0.86);
+  color: #ffffff;
+  font-size: 0.95rem;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.live-mini-btn:hover {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.exit-live-btn {
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
-  background: rgba(15, 16, 21, 0.82);
+  background: rgba(15, 16, 21, 0.86);
   color: var(--text-muted);
   font-family: var(--font-body);
   font-size: 0.82rem;
   cursor: pointer;
   backdrop-filter: blur(10px);
-  opacity: 0.45;
-  transition: opacity 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .exit-live-btn:hover {
-  opacity: 1;
   color: #fff;
   border-color: #fff;
 }
@@ -614,7 +649,10 @@ body.live-mode .stage {
 
 .history-footer {
   margin-top: 10px;
-  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .list-empty-msg {
@@ -1062,8 +1100,8 @@ body.live-mode .stage {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(6, 7, 12, 0.88);
-  backdrop-filter: blur(12px);
+  background: rgba(6, 7, 12, 0.92);
+  backdrop-filter: blur(14px);
   animation: fadeIn 0.22s ease;
 }
 
@@ -1609,4 +1647,165 @@ body.live-mode .stage {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   Guía rápida CSV/IG, Drag & Drop y mejoras UX Live
+   -------------------------------------------------------------------------- */
+.ig-intro-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.help-pill-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--accent-link);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--accent-link);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, transform 0.14s ease;
+}
+
+.help-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.ig-drop-zone {
+  border-radius: 12px;
+  padding: 2px;
+  border: 1.5px dashed transparent;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.ig-drop-zone.is-dragover {
+  border-color: var(--accent-2);
+  background: rgba(198, 63, 242, 0.12);
+}
+
+.csv-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0 4px;
+}
+
+.csv-clear-btn:hover {
+  color: #ff6b7a;
+}
+
+.eliminate-only-link {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  text-decoration: underline;
+  align-self: center;
+}
+
+.eliminate-only-link:hover {
+  color: #ffffff;
+}
+
+/* Modal de guía rápida IG */
+.guide-card {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 24px;
+  padding: 28px 26px 24px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(198, 63, 242, 0.16), transparent 55%),
+    #10121c;
+  border: 2px solid var(--accent-2);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78);
+  text-align: left;
+  animation: popIn 0.26s ease;
+}
+
+.guide-title {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 400;
+  color: #ffffff;
+  text-align: center;
+}
+
+.guide-card .winner-prize-label {
+  text-align: center;
+}
+
+.guide-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.guide-step-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.guide-step-head {
+  margin-bottom: 8px;
+}
+
+.guide-step-head h3 {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  color: #ffffff;
+}
+
+.guide-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+.guide-badge-alt {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.guide-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.guide-list li {
+  margin-bottom: 4px;
+}
+
+.guide-list code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 0.8rem;
+}
+
+.guide-close-btn {
+  width: 100%;
 }
