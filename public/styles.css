@@ -1062,8 +1062,8 @@ body.live-mode .stage {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(8, 9, 14, 0.68);
-  backdrop-filter: blur(8px);
+  background: rgba(6, 7, 12, 0.88);
+  backdrop-filter: blur(12px);
   animation: fadeIn 0.22s ease;
 }
 
@@ -1355,4 +1355,258 @@ body.live-mode .stage {
   .winner-card {
     padding: 26px 20px 22px;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Selector de 2 Modos (Manual vs Comentarios Instagram) y Filtros IG
+   -------------------------------------------------------------------------- */
+.mode-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.44);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 16px;
+}
+
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-btn:hover {
+  color: #ffffff;
+}
+
+.mode-btn.active {
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+.mode-icon {
+  font-size: 0.95rem;
+}
+
+.csv-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.btn-csv {
+  flex: 1;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+}
+
+.csv-file-badge {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.csv-file-badge[hidden] {
+  display: none;
+}
+
+.bulk-textarea-sm {
+  min-height: 132px;
+  max-height: 220px;
+}
+
+.ig-filters {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ig-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mini-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+.mini-pill {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.mini-pill:hover {
+  color: #ffffff;
+}
+
+.mini-pill.active {
+  background: var(--grad-brand);
+  color: var(--accent-text-on-grad);
+}
+
+.ig-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.input-sm {
+  padding: 7px 10px;
+  font-size: 0.84rem;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-row input[type="checkbox"] {
+  accent-color: var(--accent-2);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* Tarjeta de ruleta adaptada a comentarios de Instagram */
+.reel-card.is-ig-card {
+  padding: 16px 18px;
+  gap: 6px;
+}
+
+.reel-card-ig-user {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  line-height: 1.15;
+  background: var(--grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reel-card-ig-comment {
+  position: relative;
+  z-index: 1;
+  font-size: 0.82rem;
+  line-height: 1.28;
+  color: var(--text-muted);
+  max-width: 100%;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reel-card-ig-ticket {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+/* Comentario ganador en el Modal */
+.winner-comment-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.winner-comment-box[hidden] {
+  display: none;
+}
+
+.winner-comment-text {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.38;
+  color: #e9ecf8;
+  word-break: break-word;
+}
+
+.winner-mentions-row {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.winner-mentions-row[hidden] {
+  display: none;
+}
+
+.mention-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-strong);
+  font-size: 0.76rem;
+  color: var(--accent-link);
+}
+
+.list-item-comment {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

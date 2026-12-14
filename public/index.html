@@ -70,6 +70,18 @@
     <!-- Panel izquierdo: Carga y gestión de participantes -->
     <aside class="panel-sidebar" aria-label="Gestión de participantes">
       <div class="card-panel">
+        <!-- Selector de 2 modos de sorteo -->
+        <div class="mode-switcher" role="group" aria-label="Tipo de sorteo">
+          <button type="button" class="mode-btn active" data-mode-btn="manual">
+            <span class="mode-icon">📋</span>
+            <span>Listado manual</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode-btn="instagram">
+            <span class="mode-icon">📸</span>
+            <span>Comentarios IG</span>
+          </button>
+        </div>
+
         <div class="field-group">
           <label for="prizeTitleInput" class="field-label">Título del sorteo / Premio (opcional)</label>
           <input
@@ -83,7 +95,7 @@
 
         <!-- Tabs -->
         <div class="tabs" role="tablist">
-          <button type="button" class="tab-btn active" data-tab="paste" role="tab" aria-selected="true">
+          <button type="button" id="sourceTabBtn" class="tab-btn active" data-tab="paste" role="tab" aria-selected="true">
             Pegar lista
           </button>
           <button type="button" class="tab-btn" data-tab="active" role="tab" aria-selected="false">
@@ -94,7 +106,7 @@
           </button>
         </div>
 
-        <!-- Tab 1: Pegar listado completo -->
+        <!-- Tab 1A: Pegar listado completo (Modo Manual) -->
         <section id="tab-paste" class="tab-pane active" role="tabpanel">
           <p class="helper-text">
             Pegá todo tu listado de una (desde WhatsApp, Excel, Sheets o Notas). Acepta
@@ -120,6 +132,91 @@
             </button>
             <button type="button" id="appendListBtn" class="btn btn-secondary">
               Sumar a actuales
+            </button>
+          </div>
+        </section>
+
+        <!-- Tab 1B: Sorteo por Comentarios de Instagram -->
+        <section id="tab-ig" class="tab-pane" role="tabpanel">
+          <p class="helper-text">
+            Subí un <strong>.CSV</strong> exportado de Instagram o pegá los comentarios copiados
+            (<code>@usuario: texto @amigo</code> o copiados directo de Instagram Web).
+          </p>
+
+          <div class="csv-upload-row">
+            <input type="file" id="igCsvInput" accept=".csv,.txt" hidden />
+            <button type="button" id="igCsvBtn" class="btn btn-secondary btn-csv">
+              📂 Subir CSV de comentarios
+            </button>
+            <button type="button" id="loadIgSampleBtn" class="link-btn">Ejemplo IG</button>
+          </div>
+          <div id="igCsvFileBadge" class="csv-file-badge" hidden></div>
+
+          <textarea
+            id="igBulkInput"
+            class="bulk-textarea bulk-textarea-sm"
+            rows="6"
+            spellcheck="false"
+            placeholder="@sofia_poke: ¡Participo! @lucas_tcg @martu_ush&#10;@lucas_tcg: Quiero ese sobre @fran_tdf&#10;..."
+          ></textarea>
+
+          <!-- Filtros de sorteo de Instagram -->
+          <div class="ig-filters">
+            <div class="ig-filter-row">
+              <span class="field-label" style="margin:0;">Mínimo de <code>@etiquetas</code></span>
+              <div class="mini-pills" role="group" aria-label="Mínimo de menciones">
+                <button type="button" class="mini-pill" data-ig-mentions="0">0</button>
+                <button type="button" class="mini-pill active" data-ig-mentions="1">1+</button>
+                <button type="button" class="mini-pill" data-ig-mentions="2">2+</button>
+                <button type="button" class="mini-pill" data-ig-mentions="3">3+</button>
+              </div>
+            </div>
+
+            <div class="ig-filter-grid">
+              <div>
+                <label for="igKeywordInput" class="field-label">Palabra clave (opcional)</label>
+                <input
+                  type="text"
+                  id="igKeywordInput"
+                  class="text-input input-sm"
+                  placeholder="Ej: QUIERO"
+                  maxlength="40"
+                />
+              </div>
+              <div>
+                <label for="igExcludeInput" class="field-label">Excluir cuentas</label>
+                <input
+                  type="text"
+                  id="igExcludeInput"
+                  class="text-input input-sm"
+                  value="ucirontcg"
+                  placeholder="ucirontcg, bot1"
+                  maxlength="120"
+                />
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="igNoSelfTag" checked />
+              <span>No contar auto-etiquetas ni menciones a excluidos</span>
+            </label>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="igUniqueUsers" />
+              <span>1 sola chance por usuario (quitar repetidos)</span>
+            </label>
+          </div>
+
+          <div class="parse-status">
+            <span id="igParsePreviewText">0 comentarios válidos</span>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="replaceIgListBtn" class="btn btn-primary">
+              Cargar válidos
+            </button>
+            <button type="button" id="appendIgListBtn" class="btn btn-secondary">
+              Sumar
             </button>
           </div>
         </section>
@@ -186,7 +283,7 @@
       <div class="stage-header">
         <div class="stage-badge-row">
           <span class="live-dot" aria-hidden="true"></span>
-          <span class="stage-kicker">SORTEO EN VIVO</span>
+          <span id="stageKicker" class="stage-kicker">SORTEO EN VIVO</span>
         </div>
         <h1 id="stageTitle" class="stage-title">GRAN SORTEO UCIRON TCG</h1>
       </div>
@@ -284,6 +381,10 @@
         <div class="winner-identity">
           <span id="winnerNumberBadge" class="winner-number-badge">#14</span>
           <span id="winnerNameText" class="winner-name-text">Nombre del Ganador</span>
+        </div>
+        <div id="winnerCommentBox" class="winner-comment-box" hidden>
+          <p id="winnerCommentText" class="winner-comment-text"></p>
+          <div id="winnerMentionsRow" class="winner-mentions-row" hidden></div>
         </div>
       </div>
 

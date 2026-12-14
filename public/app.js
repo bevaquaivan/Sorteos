@@ -1,36 +1,60 @@
 /* ==========================================================================
-   Uciron TCG — Sorteos Live (Motor Front-End Puro)
+   Uciron TCG — Sorteos Live (Motor Front-End Puro — 2 Modos: Manual + IG)
    Sin dependencias externas. Aleatoriedad criptográfica + Web Audio + Confeti.
    ========================================================================== */
 
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'uciron_sorteos_live_v1';
+  const STORAGE_KEY = 'uciron_sorteos_live_v2';
+  const LEGACY_STORAGE_KEY = 'uciron_sorteos_live_v1';
 
   // Estado principal
   const state = {
-    participants: [], // [{ id, number, name }]
-    eliminated: [],   // [{ id, number, name, eliminatedAt }]
-    history: [],      // [{ id, participantId, number, name, prize, status: 'kept'|'eliminated', at }]
+    mode: 'manual',     // 'manual' | 'instagram'
+    participants: [],   // [{ id, number, name, source?, username?, comment?, mentions? }]
+    eliminated: [],     // [{ id, number, name, source?, username?, comment?, mentions?, eliminatedAt }]
+    history: [],        // [{ id, participantId, number, name, comment?, prize, status, at }]
     totalDraws: 0,
     prizeTitle: '',
     theme: 'concursos',
     durationMs: 5000,
     soundEnabled: true,
     isSpinning: false,
-    currentWinner: null, // { id, number, name }
+    currentWinner: null,
     lastHistoryEntryId: null,
+    igFilters: {
+      minMentions: 1,
+      keyword: '',
+      exclude: 'ucirontcg',
+      noSelfTag: true,
+      uniqueUsers: false,
+    },
   };
 
   // Referencias del DOM
   const els = {
     prizeTitleInput: document.getElementById('prizeTitleInput'),
+    sourceTabBtn: document.getElementById('sourceTabBtn'),
     bulkInput: document.getElementById('bulkInput'),
     parsePreviewText: document.getElementById('parsePreviewText'),
     loadSampleBtn: document.getElementById('loadSampleBtn'),
     replaceListBtn: document.getElementById('replaceListBtn'),
     appendListBtn: document.getElementById('appendListBtn'),
+    // Modo Instagram
+    igCsvInput: document.getElementById('igCsvInput'),
+    igCsvBtn: document.getElementById('igCsvBtn'),
+    igCsvFileBadge: document.getElementById('igCsvFileBadge'),
+    loadIgSampleBtn: document.getElementById('loadIgSampleBtn'),
+    igBulkInput: document.getElementById('igBulkInput'),
+    igKeywordInput: document.getElementById('igKeywordInput'),
+    igExcludeInput: document.getElementById('igExcludeInput'),
+    igNoSelfTag: document.getElementById('igNoSelfTag'),
+    igUniqueUsers: document.getElementById('igUniqueUsers'),
+    igParsePreviewText: document.getElementById('igParsePreviewText'),
+    replaceIgListBtn: document.getElementById('replaceIgListBtn'),
+    appendIgListBtn: document.getElementById('appendIgListBtn'),
+    // Listas y escenario
     singleAddForm: document.getElementById('singleAddForm'),
     singleNumInput: document.getElementById('singleNumInput'),
     singleNameInput: document.getElementById('singleNameInput'),
@@ -42,6 +66,7 @@
     clearHistoryBtn: document.getElementById('clearHistoryBtn'),
     tabActiveCount: document.getElementById('tabActiveCount'),
     tabHistoryCount: document.getElementById('tabHistoryCount'),
+    stageKicker: document.getElementById('stageKicker'),
     stageTitle: document.getElementById('stageTitle'),
     statActive: document.getElementById('statActive'),
     statEliminated: document.getElementById('statEliminated'),
@@ -60,6 +85,9 @@
     winnerPrizeLabel: document.getElementById('winnerPrizeLabel'),
     winnerNumberBadge: document.getElementById('winnerNumberBadge'),
     winnerNameText: document.getElementById('winnerNameText'),
+    winnerCommentBox: document.getElementById('winnerCommentBox'),
+    winnerCommentText: document.getElementById('winnerCommentText'),
+    winnerMentionsRow: document.getElementById('winnerMentionsRow'),
     winnerRemainingNote: document.getElementById('winnerRemainingNote'),
     eliminateAndSpinBtn: document.getElementById('eliminateAndSpinBtn'),
     respinKeepBtn: document.getElementById('respinKeepBtn'),
@@ -82,7 +110,6 @@
     return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
 
-  // Entero aleatorio uniforme criptográficamente justo [0, max - 1]
   function cryptoRandomInt(max) {
     if (max <= 1) return 0;
     const array = new Uint32Array(1);
@@ -101,17 +128,32 @@
     return clean.startsWith('#') ? clean : `#${clean}`;
   }
 
+  function normalizeText(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  function cleanHandle(raw) {
+    return String(raw || '')
+      .trim()
+      .replace(/^@+/, '')
+      .replace(/[.,;:!?)]+$/, '')
+      .trim();
+  }
+
   function showToast(message) {
     els.toast.textContent = message;
     els.toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.toast.hidden = true;
-    }, 2800);
+    }, 3000);
   }
 
   function escapeHtml(str) {
-    return String(str)
+    return String(str || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -120,7 +162,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Parser inteligente de pegado masivo
+     Parser 1: Listado manual (números + nombres)
      ------------------------------------------------------------------------ */
   function parseBulkText(rawText, startAutoIndex = 1) {
     const lines = rawText
@@ -135,7 +177,6 @@
       let number = '';
       let name = '';
 
-      // 1) Formato tabulado de Excel / Google Sheets: "12\tJuan Pérez" o "Juan Pérez\t12"
       if (line.includes('\t')) {
         const parts = line.split('\t').map((p) => p.trim()).filter(Boolean);
         if (parts.length >= 2) {
@@ -153,9 +194,7 @@
           number = String(autoCounter++);
           name = parts[0] || line;
         }
-      }
-      // 2) Número al principio: "1 - Juan", "01. Juan", "1) Juan", "#12: Juan", "12, Juan", "12 Juan"
-      else {
+      } else {
         const leadingMatch = line.match(/^#?(\d+)\s*(?:[-–—.:;),/|]+|\s+)\s*(.+)$/);
         const trailingMatch = !leadingMatch
           ? line.match(/^(.+?)\s*(?:[-–—:;|/]+|\()\s*#?(\d+)\)?$/)
@@ -168,11 +207,9 @@
           name = trailingMatch[1].trim();
           number = trailingMatch[2];
         } else if (/^#?\d+$/.test(line)) {
-          // Solo un número sin nombre
           number = line.replace(/^#/, '');
           name = `Participante ${number}`;
         } else {
-          // Solo nombre -> autogenera número correlativo
           number = String(autoCounter++);
           name = line;
         }
@@ -184,6 +221,7 @@
         id: uid(),
         number: String(number),
         name,
+        source: 'manual',
       });
     }
 
@@ -191,7 +229,261 @@
   }
 
   /* ------------------------------------------------------------------------
-     Audio sintetizado (Web Audio API — cero archivos externos)
+     Parser 2: Comentarios de Instagram (CSV de exportadores + pegado directo)
+     ------------------------------------------------------------------------ */
+  function detectCsvDelimiter(firstLine) {
+    const commas = (firstLine.match(/,/g) || []).length;
+    const semis = (firstLine.match(/;/g) || []).length;
+    const tabs = (firstLine.match(/\t/g) || []).length;
+    if (tabs >= commas && tabs >= semis && tabs > 0) return '\t';
+    if (semis > commas) return ';';
+    return ',';
+  }
+
+  function parseCsvRows(text, delimiter) {
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+
+    const clean = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      const next = clean[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        row.push(field.trim());
+        field = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(field.trim());
+        rows.push(row);
+        row = [];
+        field = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(field.trim());
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+
+    if (field.length > 0 || row.length > 0) {
+      row.push(field.trim());
+      rows.push(row);
+    }
+
+    return rows.filter((r) => r.some((cell) => cell.length > 0));
+  }
+
+  function looksLikeCsvHeader(cells) {
+    if (cells.length < 2) return false;
+    const lowered = cells.map((c) => normalizeText(c).replace(/[^a-z0-9_ ]/g, ''));
+    const hasUserCol = lowered.some((c) =>
+      ['username', 'user', 'usuario', 'author', 'owner', 'handle', 'commenter', 'from', 'user name', 'owner username'].includes(c)
+    );
+    const hasCommentCol = lowered.some((c) =>
+      ['comment', 'text', 'comentario', 'content', 'body', 'message', 'mensaje', 'comment text'].includes(c)
+    );
+    return hasUserCol && hasCommentCol;
+  }
+
+  function isIgNoiseLine(line) {
+    const t = line.trim();
+    if (!t) return true;
+    const norm = normalizeText(t);
+    if (
+      /^(responder|reply|me gusta|like|ver traduccion|see translation|editado|edited|autor|author|ocultar respuestas|hide replies)$/i.test(norm)
+    ) {
+      return true;
+    }
+    if (/^(\d+\s*(me gusta|likes?|respuestas?|replies|h|min|m|s|d|sem|w|y))$/.test(norm)) {
+      return true;
+    }
+    if (/^(ver\s+las?\s+\d*\s*respuestas?|view\s+(all\s+)?\d*\s*replies|foto\s+del\s+perfil\s+de|profile\s+picture)/i.test(norm)) {
+      return true;
+    }
+    return false;
+  }
+
+  function parseRawIgComments(rawText) {
+    const trimmed = String(rawText || '').trim();
+    if (!trimmed) return [];
+
+    // 1) Intentar modo CSV si tiene cabecera estándar de exportadores de IG
+    const firstLine = trimmed.split(/\r?\n/)[0] || '';
+    const delim = detectCsvDelimiter(firstLine);
+    const firstCells = parseCsvRows(firstLine, delim)[0] || [];
+    if (looksLikeCsvHeader(firstCells)) {
+      const rows = parseCsvRows(trimmed, delim);
+      const headers = rows[0].map((c) => normalizeText(c).replace(/[^a-z0-9_ ]/g, ''));
+      const userIdx = headers.findIndex((c) =>
+        ['username', 'user', 'usuario', 'author', 'owner', 'handle', 'commenter', 'from', 'user name', 'owner username'].includes(c)
+      );
+      const textIdx = headers.findIndex((c) =>
+        ['comment', 'text', 'comentario', 'content', 'body', 'message', 'mensaje', 'comment text'].includes(c)
+      );
+
+      const results = [];
+      for (let i = 1; i < rows.length; i++) {
+        const u = cleanHandle(rows[i][userIdx] || '');
+        const c = (rows[i][textIdx] || '').trim();
+        if (u && c) {
+          results.push({ username: u, comment: c });
+        }
+      }
+      return results;
+    }
+
+    // 2) Formato línea por línea ("@usuario: texto", "usuario - texto", "usuario\ttexto")
+    const lines = trimmed.split(/\r?\n/).map((l) => l.trim()).filter((l) => !isIgNoiseLine(l));
+    const singleLineEntries = [];
+    let singleLineMatches = 0;
+
+    for (const line of lines) {
+      let m = null;
+      if (line.includes('\t')) {
+        const parts = line.split('\t').map((p) => p.trim()).filter(Boolean);
+        if (parts.length >= 2 && /^@?[a-zA-Z0-9._]{1,30}$/.test(parts[0])) {
+          m = [line, parts[0], parts.slice(1).join(' ')];
+        }
+      } else {
+        m = line.match(/^@?([a-zA-Z0-9._]{1,30})\s*(?::|—|–|\s-\s)\s*(.+)$/);
+      }
+
+      if (m) {
+        singleLineMatches++;
+        singleLineEntries.push({
+          username: cleanHandle(m[1]),
+          comment: m[2].trim(),
+        });
+      }
+    }
+
+    if (singleLineMatches > 0 && singleLineMatches >= lines.length * 0.5) {
+      return singleLineEntries;
+    }
+
+    // 3) Formato copiado directo de Instagram Web (usuario en una línea, comentario en la siguiente)
+    const blockEntries = [];
+    let pendingUser = null;
+    let pendingCommentLines = [];
+
+    function flushBlock() {
+      if (pendingUser && pendingCommentLines.length > 0) {
+        blockEntries.push({
+          username: pendingUser,
+          comment: pendingCommentLines.join(' ').trim(),
+        });
+      }
+      pendingUser = null;
+      pendingCommentLines = [];
+    }
+
+    for (const line of lines) {
+      const isHandleOnly = /^@?[a-zA-Z0-9._]{2,30}$/.test(line) && !line.includes(' ');
+      if (isHandleOnly && (!pendingUser || pendingCommentLines.length > 0)) {
+        flushBlock();
+        pendingUser = cleanHandle(line);
+      } else if (pendingUser) {
+        pendingCommentLines.push(line);
+      }
+    }
+    flushBlock();
+
+    return blockEntries;
+  }
+
+  function extractMentions(commentText) {
+    const found = [];
+    const seen = new Set();
+    const regex = /@([a-zA-Z0-9._]{1,30})/g;
+    let m;
+    while ((m = regex.exec(commentText)) !== null) {
+      const handle = cleanHandle(m[1]);
+      const key = handle.toLowerCase();
+      if (handle && !seen.has(key)) {
+        seen.add(key);
+        found.push(handle);
+      }
+    }
+    return found;
+  }
+
+  function filterIgComments(rawText, startAutoIndex = 1) {
+    const rawEntries = parseRawIgComments(rawText);
+    const { minMentions, keyword, exclude, noSelfTag, uniqueUsers } = state.igFilters;
+
+    const excludedSet = new Set(
+      String(exclude || '')
+        .split(/[\s,;]+/)
+        .map((s) => cleanHandle(s).toLowerCase())
+        .filter(Boolean)
+    );
+    const keywordNorm = normalizeText(keyword).trim();
+    const seenUsers = new Set();
+    const valid = [];
+    let counter = startAutoIndex;
+
+    for (const item of rawEntries) {
+      const userLower = item.username.toLowerCase();
+      if (!userLower) continue;
+
+      // Excluir comentarios de cuentas excluidas (ej. @ucirontcg)
+      if (excludedSet.has(userLower)) continue;
+
+      // Filtro de palabra clave opcional (sin tildes ni mayúsculas)
+      if (keywordNorm && !normalizeText(item.comment).includes(keywordNorm)) continue;
+
+      // Extraer menciones válidas
+      const rawMentions = extractMentions(item.comment);
+      const validMentions = rawMentions.filter((m) => {
+        const ml = m.toLowerCase();
+        if (noSelfTag && (ml === userLower || excludedSet.has(ml))) return false;
+        return true;
+      });
+
+      if (validMentions.length < minMentions) continue;
+
+      // 1 chance por usuario si está tildado
+      if (uniqueUsers) {
+        if (seenUsers.has(userLower)) continue;
+        seenUsers.add(userLower);
+      }
+
+      valid.push({
+        id: uid(),
+        number: String(counter++),
+        name: `@${item.username}`,
+        username: item.username,
+        comment: item.comment,
+        mentions: validMentions,
+        source: 'instagram',
+      });
+    }
+
+    return {
+      totalRaw: rawEntries.length,
+      valid,
+      filteredOut: Math.max(0, rawEntries.length - valid.length),
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+     Audio sintetizado (Web Audio API)
      ------------------------------------------------------------------------ */
   function ensureAudioContext() {
     if (!state.soundEnabled) return null;
@@ -215,7 +507,6 @@
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    // Tono ligeramente más agudo al inicio y más grave/tenso al frenar
     const freq = 760 - progress * 260;
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, now);
@@ -234,7 +525,7 @@
     const ctx = ensureAudioContext();
     if (!ctx) return;
 
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+    const notes = [523.25, 659.25, 783.99, 1046.5];
     const now = ctx.currentTime;
 
     notes.forEach((freq, idx) => {
@@ -330,11 +621,12 @@
   }
 
   /* ------------------------------------------------------------------------
-     Persistencia local (evita perder la lista si se refresca en el Live)
+     Persistencia local
      ------------------------------------------------------------------------ */
   function saveState() {
     try {
       const payload = {
+        mode: state.mode,
         participants: state.participants,
         eliminated: state.eliminated,
         history: state.history,
@@ -343,6 +635,7 @@
         theme: state.theme,
         durationMs: state.durationMs,
         soundEnabled: state.soundEnabled,
+        igFilters: state.igFilters,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -352,9 +645,10 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
+      if (['manual', 'instagram'].includes(parsed.mode)) state.mode = parsed.mode;
       if (Array.isArray(parsed.participants)) state.participants = parsed.participants;
       if (Array.isArray(parsed.eliminated)) state.eliminated = parsed.eliminated;
       if (Array.isArray(parsed.history)) state.history = parsed.history;
@@ -363,23 +657,40 @@
       if (['concursos', 'principal'].includes(parsed.theme)) state.theme = parsed.theme;
       if ([3000, 5000, 7000].includes(parsed.durationMs)) state.durationMs = parsed.durationMs;
       if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
+      if (parsed.igFilters && typeof parsed.igFilters === 'object') {
+        state.igFilters = {
+          ...state.igFilters,
+          ...parsed.igFilters,
+        };
+      }
     } catch {
       // Ignora estado corrupto
     }
   }
 
   /* ------------------------------------------------------------------------
-     Renderizado de la Ruleta (Idle y durante la tirada)
+     Renderizado de la Ruleta (Manual e Instagram)
      ------------------------------------------------------------------------ */
   function createReelCardElement(participant) {
     const card = document.createElement('div');
-    card.className = 'reel-card';
+    const isIg = participant.source === 'instagram' || Boolean(participant.comment);
+    card.className = isIg ? 'reel-card is-ig-card' : 'reel-card';
     card.dataset.id = participant.id;
-    card.innerHTML = `
-      <span class="reel-card-num">${escapeHtml(formatNumberDisplay(participant.number))}</span>
-      <span class="reel-card-name">${escapeHtml(participant.name)}</span>
-      <img src="assets/logos/cirulo-logo-02-negativo.png" alt="" class="reel-card-crest" aria-hidden="true" />
-    `;
+
+    if (isIg) {
+      card.innerHTML = `
+        <span class="reel-card-ig-ticket">${escapeHtml(formatNumberDisplay(participant.number))}</span>
+        <span class="reel-card-ig-user">${escapeHtml(participant.name)}</span>
+        <span class="reel-card-ig-comment">${escapeHtml(participant.comment || '')}</span>
+        <img src="assets/logos/cirulo-logo-02-negativo.png" alt="" class="reel-card-crest" aria-hidden="true" />
+      `;
+    } else {
+      card.innerHTML = `
+        <span class="reel-card-num">${escapeHtml(formatNumberDisplay(participant.number))}</span>
+        <span class="reel-card-name">${escapeHtml(participant.name)}</span>
+        <img src="assets/logos/cirulo-logo-02-negativo.png" alt="" class="reel-card-crest" aria-hidden="true" />
+      `;
+    }
     return card;
   }
 
@@ -395,7 +706,6 @@
 
     els.reelEmpty.hidden = true;
 
-    // Mostrar hasta 11 tarjetas centradas en vista previa limpia
     const previewCount = Math.max(7, Math.min(list.length, 11));
     const fragment = document.createDocumentFragment();
     for (let i = 0; i < previewCount; i++) {
@@ -404,7 +714,6 @@
     }
     els.reelTrack.appendChild(fragment);
 
-    // Centrar la tarjeta del medio en la ventana
     requestAnimationFrame(() => {
       const cards = els.reelTrack.children;
       if (!cards.length) return;
@@ -435,13 +744,11 @@
     els.spinBtn.disabled = true;
     els.spinBtnText.textContent = 'SORTEANDO...';
 
-    // 1) Elegir ganador de forma criptográficamente justa
     const pool = state.participants;
     const winnerIdx = cryptoRandomInt(pool.length);
     const winner = pool[winnerIdx];
     state.currentWinner = winner;
 
-    // 2) Construir la tira del carrusel con cantidad proporcional a la duración
     const totalCards = state.durationMs >= 7000 ? 84 : state.durationMs >= 5000 ? 64 : 44;
     const targetIndex = totalCards - 6;
 
@@ -454,7 +761,6 @@
         lastPickedId = winner.id;
       } else {
         let candidate = pool[cryptoRandomInt(pool.length)];
-        // Evitar dos tarjetas idénticas pegadas si hay más de 1 participante
         if (pool.length > 1) {
           let guard = 0;
           while (
@@ -470,7 +776,6 @@
       }
     }
 
-    // 3) Renderizar la tira y medir posiciones reales en píxeles
     els.reelEmpty.hidden = true;
     els.reelTrack.innerHTML = '';
     const frag = document.createDocumentFragment();
@@ -492,7 +797,6 @@
     const startTime = performance.now();
     let lastCenteredIdx = 2;
 
-    // Curva de frenado dramática con suspenso final
     function easeOutExpoQuint(t) {
       return 1 - Math.pow(1 - t, 4.35);
     }
@@ -505,12 +809,10 @@
 
       els.reelTrack.style.transform = `translate3d(${currentX}px, 0px, 0px)`;
 
-      // Calcular qué tarjeta cruza exactamente la línea central
       const trackCenterPos = viewportCenter - currentX;
       let closestIdx = lastCenteredIdx;
       let minDist = Infinity;
 
-      // Búsqueda local rápida alrededor del último índice
       const scanStart = Math.max(0, lastCenteredIdx - 2);
       const scanEnd = Math.min(cards.length - 1, lastCenteredIdx + 8);
       for (let i = scanStart; i <= scanEnd; i++) {
@@ -533,20 +835,20 @@
       if (progress < 1) {
         requestAnimationFrame(animate);
       } else {
-        // Asegurar encuadre milimétrico final
         els.reelTrack.style.transform = `translate3d(${endOffset}px, 0px, 0px)`;
         cards.forEach((c) => c.classList.remove('is-center'));
         targetCard.classList.add('is-winner');
 
-        // Registrar tirada en estadísticas e historial
         state.totalDraws += 1;
         const historyId = uid();
         state.lastHistoryEntryId = historyId;
         state.history.unshift({
           id: historyId,
           participantId: winner.id,
+          username: winner.username || null,
           number: winner.number,
           name: winner.name,
+          comment: winner.comment || '',
           prize: state.prizeTitle.trim() || 'Sorteo Uciron TCG',
           status: 'kept',
           at: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
@@ -555,7 +857,6 @@
         saveState();
         renderStatsAndLists();
 
-        // Pequeña pausa dramática en el ganador antes de abrir el cartel + confeti
         setTimeout(() => {
           state.isSpinning = false;
           els.spinBtn.disabled = state.participants.length === 0;
@@ -571,21 +872,52 @@
   }
 
   /* ------------------------------------------------------------------------
-     Cartel / Modal de Ganador (con las 3 acciones exactas pedidas)
+     Cartel / Modal de Ganador (Manual + Comentario Instagram)
      ------------------------------------------------------------------------ */
   function openWinnerModal(winner) {
-    els.winnerPrizeLabel.textContent =
-      (state.prizeTitle.trim() || 'SORTEO EN VIVO · UCIRON TCG').toUpperCase();
-    els.winnerNumberBadge.textContent = formatNumberDisplay(winner.number);
+    const isIg = winner.source === 'instagram' || Boolean(winner.comment);
+    const defaultLabel = isIg ? 'SORTEO INSTAGRAM · UCIRON TCG' : 'SORTEO EN VIVO · UCIRON TCG';
+    els.winnerPrizeLabel.textContent = (state.prizeTitle.trim() || defaultLabel).toUpperCase();
+    els.winnerNumberBadge.textContent = isIg
+      ? `📸 ${formatNumberDisplay(winner.number)}`
+      : formatNumberDisplay(winner.number);
     els.winnerNameText.textContent = winner.name;
 
-    const remainingAfterElim = Math.max(0, state.participants.length - 1);
+    if (isIg && winner.comment) {
+      els.winnerCommentText.textContent = `“${winner.comment}”`;
+      els.winnerCommentBox.hidden = false;
+
+      if (Array.isArray(winner.mentions) && winner.mentions.length > 0) {
+        els.winnerMentionsRow.innerHTML = winner.mentions
+          .map((m) => `<span class="mention-chip">@${escapeHtml(m)}</span>`)
+          .join('');
+        els.winnerMentionsRow.hidden = false;
+      } else {
+        els.winnerMentionsRow.innerHTML = '';
+        els.winnerMentionsRow.hidden = true;
+      }
+    } else {
+      els.winnerCommentBox.hidden = true;
+      els.winnerMentionsRow.hidden = true;
+    }
+
+    // Calcular cuántos quedan si eliminamos al ganador (en IG quita todas las chances de ese @usuario)
+    let remainingAfterElim;
+    if (isIg && winner.username) {
+      const uLower = winner.username.toLowerCase();
+      remainingAfterElim = state.participants.filter(
+        (p) => (p.username || '').toLowerCase() !== uLower
+      ).length;
+    } else {
+      remainingAfterElim = Math.max(0, state.participants.length - 1);
+    }
+
     els.winnerRemainingNote.textContent =
       remainingAfterElim === 0
-        ? 'Es el último participante activo en el listado'
+        ? 'Es el último participante activo en el sorteo'
         : remainingAfterElim === 1
-          ? 'Si lo eliminás, quedará 1 participante activo'
-          : `Si lo eliminás, quedarán ${remainingAfterElim} participantes activos`;
+          ? 'Si lo eliminás, quedará 1 participación activa'
+          : `Si lo eliminás, quedarán ${remainingAfterElim} participaciones activas`;
 
     els.winnerModal.hidden = false;
   }
@@ -604,17 +936,32 @@
       return;
     }
 
-    // Quitar solo este ticket ganador del listado activo
-    const idx = state.participants.findIndex((p) => p.id === winner.id);
-    if (idx !== -1) {
-      const [removed] = state.participants.splice(idx, 1);
-      state.eliminated.unshift({
-        ...removed,
-        eliminatedAt: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
-      });
+    const nowStr = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const isIg = winner.source === 'instagram' && winner.username;
+    let removedCount = 0;
+
+    if (isIg) {
+      // En modo Instagram, quitar todas las participaciones de ese mismo @usuario para no repetir ganador
+      const uLower = winner.username.toLowerCase();
+      const kept = [];
+      for (const p of state.participants) {
+        if ((p.username || '').toLowerCase() === uLower) {
+          state.eliminated.unshift({ ...p, eliminatedAt: nowStr });
+          removedCount++;
+        } else {
+          kept.push(p);
+        }
+      }
+      state.participants = kept;
+    } else {
+      const idx = state.participants.findIndex((p) => p.id === winner.id);
+      if (idx !== -1) {
+        const [removed] = state.participants.splice(idx, 1);
+        state.eliminated.unshift({ ...removed, eliminatedAt: nowStr });
+        removedCount = 1;
+      }
     }
 
-    // Marcar la entrada correspondiente del historial como eliminada
     const histEntry = state.history.find((h) => h.id === state.lastHistoryEntryId);
     if (histEntry) {
       histEntry.status = 'eliminated';
@@ -625,12 +972,15 @@
     renderStatsAndLists();
     closeWinnerModal();
 
+    const label = isIg ? winner.name : `${formatNumberDisplay(winner.number)} ${winner.name}`;
+    const extra = isIg && removedCount > 1 ? ` (${removedCount} comentarios)` : '';
+
     if (state.participants.length > 0) {
-      showToast(`${formatNumberDisplay(winner.number)} ${winner.name} eliminado. ¡Nueva tirada!`);
+      showToast(`${label}${extra} eliminado. ¡Nueva tirada!`);
       setTimeout(() => startSpin(), 120);
     } else {
       renderIdleReel();
-      showToast(`${formatNumberDisplay(winner.number)} ${winner.name} eliminado. No quedan más participantes.`);
+      showToast(`${label}${extra} eliminado. No quedan más participantes.`);
     }
   }
 
@@ -645,6 +995,54 @@
 
   function handleCancelWinnerModal() {
     closeWinnerModal();
+  }
+
+  /* ------------------------------------------------------------------------
+     Modo Manual vs Modo Comentarios IG + Tabs
+     ------------------------------------------------------------------------ */
+  function activateTab(tabName) {
+    const resolvedTab = tabName === 'paste' && state.mode === 'instagram' ? 'ig' : tabName;
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      const isSource = b.dataset.tab === 'paste' && (resolvedTab === 'paste' || resolvedTab === 'ig');
+      const active = isSource || b.dataset.tab === resolvedTab;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('.tab-pane').forEach((pane) => {
+      pane.classList.toggle('active', pane.id === `tab-${resolvedTab}`);
+    });
+  }
+
+  function applyMode(modeName) {
+    state.mode = modeName === 'instagram' ? 'instagram' : 'manual';
+    document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.modeBtn === state.mode);
+    });
+
+    els.sourceTabBtn.textContent = state.mode === 'instagram' ? 'Comentarios' : 'Pegar lista';
+    els.stageKicker.textContent =
+      state.mode === 'instagram' ? 'SORTEO INSTAGRAM · COMENTARIOS' : 'SORTEO EN VIVO';
+
+    const emptyTitle = els.reelEmpty.querySelector('.empty-title');
+    const emptySub = els.reelEmpty.querySelector('.empty-sub');
+    if (emptyTitle && emptySub) {
+      if (state.mode === 'instagram') {
+        emptyTitle.textContent = 'Cargá los comentarios para arrancar';
+        emptySub.innerHTML =
+          'Subí un <strong>.CSV</strong> o pegá los comentarios, elegí el mínimo de <code>@etiquetas</code> y presioná <strong>Cargar válidos</strong>.';
+      } else {
+        emptyTitle.textContent = 'Cargá tu listado para arrancar';
+        emptySub.innerHTML =
+          'Pegá los números y nombres en el panel de participantes y presioná <strong>Cargar lista</strong>.';
+      }
+    }
+
+    // Si estamos en la pestaña de carga, mostrar el pane del modo elegido
+    const onSourceTab = els.sourceTabBtn.classList.contains('active');
+    if (onSourceTab) {
+      activateTab(state.mode === 'instagram' ? 'ig' : 'paste');
+    }
+    saveState();
   }
 
   /* ------------------------------------------------------------------------
@@ -663,17 +1061,16 @@
 
     els.spinBtn.disabled = state.isSpinning || activeCount === 0;
 
-    // Título del escenario
     const title = state.prizeTitle.trim();
     els.stageTitle.textContent = title ? title.toUpperCase() : 'GRAN SORTEO UCIRON TCG';
 
-    // Lista de activos (con filtro)
     const query = els.searchActiveInput.value.trim().toLowerCase();
     const filtered = query
       ? state.participants.filter(
           (p) =>
             p.name.toLowerCase().includes(query) ||
-            String(p.number).toLowerCase().includes(query)
+            String(p.number).toLowerCase().includes(query) ||
+            String(p.comment || '').toLowerCase().includes(query)
         )
       : state.participants;
 
@@ -688,9 +1085,16 @@
         .map(
           (p) => `
           <li class="participant-item">
-            <div class="participant-info">
-              <span class="num-tag">${escapeHtml(formatNumberDisplay(p.number))}</span>
-              <span class="name-text" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+            <div class="participant-info" style="flex-direction:column;align-items:flex-start;gap:2px;">
+              <div style="display:flex;align-items:center;gap:8px;max-width:100%;">
+                <span class="num-tag">${escapeHtml(formatNumberDisplay(p.number))}</span>
+                <span class="name-text" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+              </div>
+              ${
+                p.comment
+                  ? `<span class="list-item-comment" title="${escapeHtml(p.comment)}">${escapeHtml(p.comment)}</span>`
+                  : ''
+              }
             </div>
             <button
               type="button"
@@ -704,14 +1108,17 @@
         .join('');
     }
 
-    // Lista de historial / ganadores
     if (state.history.length === 0) {
       els.historyListEl.innerHTML =
         '<li class="list-empty-msg">Todavía no se realizó ninguna tirada.</li>';
     } else {
       els.historyListEl.innerHTML = state.history
         .map((h) => {
-          const isStillEliminated = state.eliminated.some((e) => e.id === h.participantId);
+          const isStillEliminated = state.eliminated.some(
+            (e) =>
+              e.id === h.participantId ||
+              (h.username && (e.username || '').toLowerCase() === h.username.toLowerCase())
+          );
           return `
             <li class="history-item">
               <div class="history-top">
@@ -723,11 +1130,16 @@
                   ${h.status === 'eliminated' ? 'Eliminado' : 'En juego'}
                 </span>
               </div>
+              ${
+                h.comment
+                  ? `<span class="list-item-comment" title="${escapeHtml(h.comment)}">“${escapeHtml(h.comment)}”</span>`
+                  : ''
+              }
               <div class="history-meta">
                 <span>${escapeHtml(h.prize)} · ${escapeHtml(h.at)}</span>
                 ${
                   isStillEliminated
-                    ? `<button type="button" class="link-btn" data-restore-id="${escapeHtml(h.participantId)}">Restaurar</button>`
+                    ? `<button type="button" class="link-btn" data-restore-id="${escapeHtml(h.participantId)}" data-restore-user="${escapeHtml(h.username || '')}">Restaurar</button>`
                     : ''
                 }
               </div>
@@ -738,10 +1150,10 @@
   }
 
   function applyTheme(themeName) {
-    state.theme = themeName;
-    document.body.setAttribute('data-theme', themeName);
+    state.theme = themeName === 'principal' ? 'principal' : 'concursos';
+    document.body.setAttribute('data-theme', state.theme);
     document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.themeBtn === themeName);
+      btn.classList.toggle('active', btn.dataset.themeBtn === state.theme);
     });
     saveState();
   }
@@ -759,13 +1171,22 @@
     els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
   }
 
+  function applyIgFilterUI() {
+    document.querySelectorAll('[data-ig-mentions]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.igMentions) === state.igFilters.minMentions);
+    });
+    els.igKeywordInput.value = state.igFilters.keyword;
+    els.igExcludeInput.value = state.igFilters.exclude;
+    els.igNoSelfTag.checked = Boolean(state.igFilters.noSelfTag);
+    els.igUniqueUsers.checked = Boolean(state.igFilters.uniqueUsers);
+  }
+
   function toggleLiveMode(forceValue) {
     const enabled = typeof forceValue === 'boolean'
       ? forceValue
       : !document.body.classList.contains('live-mode');
     document.body.classList.toggle('live-mode', enabled);
     els.exitLiveBtn.hidden = !enabled;
-    // Re-centrar carrusel después de que cambie el ancho del viewport
     setTimeout(() => {
       if (!state.isSpinning) renderIdleReel();
     }, 60);
@@ -777,10 +1198,24 @@
       count === 1 ? '1 participante detectado' : `${count} participantes detectados`;
   }
 
+  function updateIgParsePreview() {
+    const res = filterIgComments(els.igBulkInput.value, 1);
+    if (res.totalRaw === 0) {
+      els.igParsePreviewText.textContent = '0 comentarios válidos';
+    } else {
+      els.igParsePreviewText.textContent = `${res.totalRaw} leídos → ${res.valid.length} válidos (${res.filteredOut} filtrados)`;
+    }
+  }
+
   /* ------------------------------------------------------------------------
      Eventos de la Interfaz
      ------------------------------------------------------------------------ */
   function bindEvents() {
+    // Selector de 2 modos
+    document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => applyMode(btn.dataset.modeBtn));
+    });
+
     // Temas de marca
     document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
       btn.addEventListener('click', () => applyTheme(btn.dataset.themeBtn));
@@ -814,20 +1249,10 @@
 
     // Tabs del sidebar
     document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => {
-          const active = b.dataset.tab === target;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        document.querySelectorAll('.tab-pane').forEach((pane) => {
-          pane.classList.toggle('active', pane.id === `tab-${target}`);
-        });
-      });
+      btn.addEventListener('click', () => activateTab(btn.dataset.tab));
     });
 
-    // Pegado masivo
+    // --- Modo 1: Pegado masivo manual ---
     els.bulkInput.addEventListener('input', updateParsePreview);
 
     els.loadSampleBtn.addEventListener('click', () => {
@@ -880,7 +1305,107 @@
       showToast(`Se sumaron ${parsed.length} participantes (total: ${state.participants.length}).`);
     });
 
-    // Agregar individual
+    // --- Modo 2: Comentarios de Instagram (CSV / Pegado + Filtros) ---
+    els.igCsvBtn.addEventListener('click', () => els.igCsvInput.click());
+
+    els.igCsvInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        els.igBulkInput.value = String(reader.result || '');
+        els.igCsvFileBadge.innerHTML = `<span>📄 ${escapeHtml(file.name)}</span>`;
+        els.igCsvFileBadge.hidden = false;
+        updateIgParsePreview();
+        showToast(`Archivo "${file.name}" leído correctamente.`);
+      };
+      reader.readAsText(file, 'UTF-8');
+      els.igCsvInput.value = '';
+    });
+
+    els.loadIgSampleBtn.addEventListener('click', () => {
+      els.igCsvFileBadge.hidden = true;
+      els.igBulkInput.value = [
+        '@sofia_poke: ¡Participo! @lucas_tcg @martu_ush',
+        '@lucas_tcg: Quiero ese sobre @fran_tdf',
+        '@valen_ush: ¡Me re sumo! @cami_rossi @mateo_fer',
+        '@sofia_poke: Otra chance @nico_castro',
+        '@tomas_h: Que lindo premio!!',
+        '@ucirontcg: ¡Suerte a todos en el sorteo!',
+        '@julian_b: Participando @julian_b',
+        '@cami_rossi: ¡Vamos! @valen_ush @agostina_s',
+        '@fran_tdf: Quiero ganar @ucirontcg',
+        '@martu_ush: ¡Me anoto! @sofia_poke',
+        '@santi_torres: ¡Tremendo! @eze_navarro @mica_romero',
+        '@lucia_alv: ¡Suerte! @flor_ruiz',
+      ].join('\n');
+      updateIgParsePreview();
+    });
+
+    els.igBulkInput.addEventListener('input', updateIgParsePreview);
+
+    document.querySelectorAll('[data-ig-mentions]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.igFilters.minMentions = Number(btn.dataset.igMentions);
+        applyIgFilterUI();
+        updateIgParsePreview();
+        saveState();
+      });
+    });
+
+    els.igKeywordInput.addEventListener('input', () => {
+      state.igFilters.keyword = els.igKeywordInput.value;
+      updateIgParsePreview();
+      saveState();
+    });
+
+    els.igExcludeInput.addEventListener('input', () => {
+      state.igFilters.exclude = els.igExcludeInput.value;
+      updateIgParsePreview();
+      saveState();
+    });
+
+    els.igNoSelfTag.addEventListener('change', () => {
+      state.igFilters.noSelfTag = els.igNoSelfTag.checked;
+      updateIgParsePreview();
+      saveState();
+    });
+
+    els.igUniqueUsers.addEventListener('change', () => {
+      state.igFilters.uniqueUsers = els.igUniqueUsers.checked;
+      updateIgParsePreview();
+      saveState();
+    });
+
+    els.replaceIgListBtn.addEventListener('click', () => {
+      const res = filterIgComments(els.igBulkInput.value, 1);
+      if (res.valid.length === 0) {
+        showToast('No hay comentarios válidos con los filtros actuales.');
+        return;
+      }
+      state.participants = res.valid;
+      state.eliminated = [];
+      saveState();
+      renderStatsAndLists();
+      renderIdleReel();
+      showToast(`¡Listo! Se cargaron ${res.valid.length} comentarios válidos (${res.filteredOut} filtrados).`);
+    });
+
+    els.appendIgListBtn.addEventListener('click', () => {
+      const nextNum = state.participants.length + 1;
+      const res = filterIgComments(els.igBulkInput.value, nextNum);
+      if (res.valid.length === 0) {
+        showToast('No hay comentarios válidos para sumar.');
+        return;
+      }
+      state.participants.push(...res.valid);
+      saveState();
+      renderStatsAndLists();
+      renderIdleReel();
+      showToast(`Se sumaron ${res.valid.length} comentarios (total: ${state.participants.length}).`);
+    });
+
+    // --- Agregar individual y gestión de listas ---
     els.singleAddForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = els.singleNameInput.value.trim();
@@ -889,7 +1414,7 @@
 
       const number = rawNum || String(state.participants.length + 1);
       const finalName = name || `Participante ${number}`;
-      state.participants.push({ id: uid(), number, name: finalName });
+      state.participants.push({ id: uid(), number, name: finalName, source: 'manual' });
       els.singleNumInput.value = '';
       els.singleNameInput.value = '';
       els.singleNumInput.focus();
@@ -898,7 +1423,6 @@
       renderIdleReel();
     });
 
-    // Búsqueda y borrado individual en lista activa
     els.searchActiveInput.addEventListener('input', renderStatsAndLists);
 
     els.activeListEl.addEventListener('click', (e) => {
@@ -921,19 +1445,34 @@
       showToast('Lista de participantes vaciada.');
     });
 
-    // Restaurar eliminados / limpiar historial
     els.historyListEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-restore-id]');
       if (!btn) return;
       const pid = btn.dataset.restoreId;
-      const idx = state.eliminated.findIndex((x) => x.id === pid);
-      if (idx === -1) return;
-      const [restored] = state.eliminated.splice(idx, 1);
-      state.participants.push({ id: restored.id, number: restored.number, name: restored.name });
+      const pUser = (btn.dataset.restoreUser || '').toLowerCase();
+
+      const keptElim = [];
+      let restoredCount = 0;
+      let restoredName = '';
+
+      for (const item of state.eliminated) {
+        const match = item.id === pid || (pUser && (item.username || '').toLowerCase() === pUser);
+        if (match) {
+          const { eliminatedAt, ...cleanItem } = item;
+          state.participants.push(cleanItem);
+          restoredCount++;
+          restoredName = cleanItem.name;
+        } else {
+          keptElim.push(item);
+        }
+      }
+
+      if (restoredCount === 0) return;
+      state.eliminated = keptElim;
       saveState();
       renderStatsAndLists();
       if (!state.isSpinning) renderIdleReel();
-      showToast(`${formatNumberDisplay(restored.number)} ${restored.name} volvió al sorteo.`);
+      showToast(`${restoredName} volvió al sorteo.`);
     });
 
     els.restoreAllBtn.addEventListener('click', () => {
@@ -943,13 +1482,14 @@
       }
       const count = state.eliminated.length;
       state.eliminated.forEach((p) => {
-        state.participants.push({ id: p.id, number: p.number, name: p.name });
+        const { eliminatedAt, ...cleanItem } = p;
+        state.participants.push(cleanItem);
       });
       state.eliminated = [];
       saveState();
       renderStatsAndLists();
       if (!state.isSpinning) renderIdleReel();
-      showToast(`Se restauraron ${count} participantes al sorteo.`);
+      showToast(`Se restauraron ${count} participaciones al sorteo.`);
     });
 
     els.clearHistoryBtn.addEventListener('click', () => {
@@ -970,14 +1510,12 @@
     els.cancelWinnerBtn.addEventListener('click', handleCancelWinnerModal);
     els.modalCloseX.addEventListener('click', handleCancelWinnerModal);
 
-    // Cerrar al tocar fuera de la tarjeta del ganador (para no quedar atrapado nunca)
     els.winnerModal.addEventListener('click', (e) => {
       if (e.target === els.winnerModal) {
         handleCancelWinnerModal();
       }
     });
 
-    // Atajos de teclado prácticos para el Live
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
@@ -1001,7 +1539,6 @@
       }
     });
 
-    // Re-centrar al redimensionar pantalla
     let resizeTimer;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
@@ -1020,7 +1557,10 @@
     applyTheme(state.theme);
     applyDuration(state.durationMs);
     applySoundUI();
+    applyIgFilterUI();
+    applyMode(state.mode);
     updateParsePreview();
+    updateIgParsePreview();
     renderStatsAndLists();
     renderIdleReel();
     bindEvents();
